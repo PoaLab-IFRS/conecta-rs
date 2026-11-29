@@ -3,12 +3,9 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { admin } from "better-auth/plugins";
 import { prisma } from "./prisma.js";
 import { sendPasswordResetEmail } from "./email.js";
+import { loadOrCreateAuthSecret } from "./authSecret.js";
 
-const secret = process.env.BETTER_AUTH_SECRET;
-
-if (!secret) {
-  throw new Error("BETTER_AUTH_SECRET não foi definida");
-}
+const secret = loadOrCreateAuthSecret();
 
 const frontendOrigin =
   process.env.FRONTEND_URL ?? "http://localhost:5173";

@@ -10,7 +10,6 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "create-admin": "tsx scripts/create-admin.ts",
     "lint": "yarn --cwd .. lint:backend",
     "lint:fix": "yarn --cwd .. lint:backend:fix",
     "format": "yarn --cwd .. format:backend",

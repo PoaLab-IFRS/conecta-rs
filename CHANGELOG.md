@@ -130,5 +130,36 @@ Frontend
 - A criação inicial do administrador pode ser habilitada pelas variáveis de ambiente CREATE_ADMIN e ADMIN_*.
 - O envio de e-mails de redefinição de senha depende das configurações SMTP.
 
+===============================================================================================
+
+# Version 4
+
+Registro das principais alterações realizadas no projeto Conecta RS.
+
+### Adicionado
+- Adicionado o fluxo de configuração inicial do administrador pela interface, disponível quando o banco ainda não possui usuários.
+- Adicionados os endpoints `GET /api/setup/status` e `POST /api/setup/admin`, com validação dos dados e bloqueio contra criações simultâneas.
+- Adicionada a tela de primeiro acesso, com confirmação de senha e redirecionamento automático conforme o estado da configuração.
+- Adicionada a geração local e persistente do segredo do Better Auth quando `BETTER_AUTH_SECRET` não estiver configurada.
+
+### Ajustado/Criado
+
+Backend
+- Ajustada a inicialização para remover a exigência de `BETTER_AUTH_SECRET` no ambiente e armazenar a chave gerada em volume persistente no Docker.
+- Ajustado o `.gitignore` para não versionar a chave local.
+- Ajustado o exemplo de ambiente para não conter uma chave Better Auth fixa nem credenciais SMTP.
+
+Frontend
+- Adicionada a verificação do estado inicial antes de exibir login ou demais rotas.
+- Adicionada a tela de configuração inicial seguindo o padrão visual da tela de login.
+
+### Removido
+- Removida a criação automática do administrador durante a inicialização do backend.
+- Removidos o script `create-admin.ts`, seu comando no `package.json` e as variáveis `CREATE_ADMIN` e `ADMIN_*` do Compose.
+
+### Observações
+- O primeiro administrador deve ser criado pela tela de configuração inicial em um banco sem usuários.
+- O segredo gerado permanece no volume local entre reinicializações; remover esse volume gera uma nova chave e invalida sessões existentes.
+- O envio de e-mails de redefinição continua dependendo de uma configuração SMTP local.
 
 
