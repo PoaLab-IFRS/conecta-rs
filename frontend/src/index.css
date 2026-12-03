@@ -888,6 +888,31 @@ body {
   box-shadow: 0 0 0 0.18rem rgba(203, 32, 38, 0.09);
 }
 
+.management-form-card .autocomplete-options {
+  z-index: 20;
+  max-height: 14rem;
+  margin-top: 0.25rem;
+  overflow-y: auto;
+  border: 1px solid rgba(33, 37, 41, 0.12);
+  border-radius: 0.65rem;
+  background: #fff;
+  box-shadow: 0 0.5rem 1.25rem rgba(33, 37, 41, 0.12);
+}
+
+.management-form-card .autocomplete-options .list-group-item {
+  border-color: rgba(33, 37, 41, 0.07);
+  color: #495057;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.management-form-card .autocomplete-options .list-group-item:hover,
+.management-form-card .autocomplete-options .list-group-item.active {
+  color: #cb2026;
+  background: rgba(203, 32, 38, 0.06);
+  border-color: rgba(203, 32, 38, 0.08);
+}
+
 .management-form-actions {
   display: flex;
   align-items: center;
@@ -906,6 +931,98 @@ body {
 .management-form-actions .btn-primary {
   border: 0;
   background: #cb2026;
+}
+
+.stock-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid rgba(33, 37, 41, 0.08);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.stock-editor .form-label {
+  align-self: flex-start;
+  margin-bottom: 0;
+  color: #495057;
+  font-weight: 700;
+}
+
+.stock-editor .input-group {
+  max-width: 15rem;
+}
+
+.stock-editor .btn-primary {
+  border: 0;
+  background: #cb2026;
+  font-weight: 700;
+}
+
+.stock-editor .btn-primary:hover,
+.stock-editor .btn-primary:focus-visible {
+  background: #b61b21;
+}
+
+.consumo-dialog {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(33, 37, 41, 0.1);
+  border-radius: 1rem;
+  background: #fff;
+  color: #212529;
+  box-shadow: 0 1.25rem 3rem rgba(33, 37, 41, 0.2);
+}
+
+.consumo-dialog::backdrop {
+  background: rgba(20, 24, 28, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.consumo-dialog .modal-content {
+  border: 0;
+  border-radius: inherit;
+}
+
+.consumo-dialog .modal-header,
+.consumo-dialog .modal-body,
+.consumo-dialog .modal-footer {
+  padding: 1.25rem 1.5rem;
+}
+
+.consumo-dialog .modal-header {
+  border-bottom: 1px solid rgba(33, 37, 41, 0.08);
+  background: #fafafa;
+}
+
+.consumo-dialog .modal-title {
+  color: #212529;
+  font-weight: 750;
+}
+
+.consumo-dialog .modal-body {
+  line-height: 1.6;
+}
+
+.consumo-dialog .modal-footer {
+  gap: 0.5rem;
+  border-top: 1px solid rgba(33, 37, 41, 0.08);
+  background: #fafafa;
+}
+
+.consumo-dialog .btn-primary {
+  border: 0;
+  background: #cb2026;
+  font-weight: 700;
+}
+
+.consumo-dialog .btn-primary:hover,
+.consumo-dialog .btn-primary:focus-visible {
+  background: #b61b21;
 }
 
 .management-user-icon {

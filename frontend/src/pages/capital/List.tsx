@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { listCapitais } from "../../api/capital/listCapitais";
 import { getErrorMessage } from "../../api/parse";
 import { Pagination } from "../../components/Pagination";
-import { PageSearch } from "../../components/PageSearch";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import type { ListCapitalResponse } from "../../models/capital";
 

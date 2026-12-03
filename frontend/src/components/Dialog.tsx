@@ -7,9 +7,17 @@ type DialogProps = {
   actions: ReactNode;
   busy?: boolean;
   onClose: () => void;
+  className?: string;
 };
 
-export function Dialog({ title, children, actions, busy = false, onClose }: DialogProps) {
+export function Dialog({
+  title,
+  children,
+  actions,
+  busy = false,
+  onClose,
+  className,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -32,7 +40,7 @@ export function Dialog({ title, children, actions, busy = false, onClose }: Dial
   return (
     <dialog
       ref={ref}
-      className="app-dialog"
+      className={className ? `app-dialog ${className}` : "app-dialog"}
       aria-labelledby={titleId}
       aria-busy={busy}
       onKeyDown={trapTabFocus}

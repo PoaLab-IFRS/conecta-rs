@@ -63,17 +63,20 @@ export function ConsumoList() {
         </header>
 
         <div className="management-toolbar">
-          <label htmlFor="consumo-search" className="management-search">
-            <i className="bi bi-search" aria-hidden="true" />
-            <input
-              id="consumo-search"
-              type="search"
-              className="form-control"
-              placeholder="Buscar por nome, descrição ou atributo"
-              value={nome}
-              onChange={(event) => setNome(event.target.value)}
-            />
-          </label>
+          <PageSearch>
+            <label htmlFor="consumo-search" className="management-search">
+              <i className="bi bi-search" aria-hidden="true" />
+              <input
+                id="consumo-search"
+                type="search"
+                className="form-control"
+                placeholder="Buscar por nome, descrição ou atributo"
+                aria-label="Filtrar consumos por nome, descrição ou atributo"
+                value={nome}
+                onChange={(event) => setNome(event.target.value)}
+              />
+            </label>
+          </PageSearch>
           {result && (
             <span className="management-result-count">
               {result.total} {result.total === 1 ? "item" : "itens"}
@@ -81,113 +84,39 @@ export function ConsumoList() {
           )}
         </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-
-      {loading ? (
-        <div className="management-loading">
-          <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-          <span>Carregando itens...</span>
-        </div>
-      ) : (
-        <>
-          <div className="management-table-card table-responsive">
-            <table className="table management-table align-middle mb-0">
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: "2rem" }} />
-                  <th scope="col">Nome</th>
-                  <th scope="col">Descrição</th>
-                  <th scope="col" className="text-end">
-                    Estoque
-                  </th>
-                  <th scope="col" style={{ width: "3rem" }} />
-                </tr>
-              </thead>
-              <tbody>
-                {result?.data.length ? (
-                  result.data.map((consumo) => {
-                    const expanded = expandedId === consumo.id;
-                    return (
-                      <Fragment key={consumo.id}>
-                        <tr
-                          role="button"
-                          onClick={() => toggleExpand(consumo.id)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          <td className="text-muted">{expanded ? "▾" : "▸"}</td>
-                          <td>
-                            <div className="management-item-name">
-                              <span className="management-item-icon">
-                                <i className="bi bi-box-seam" aria-hidden="true" />
-                              </span>
-                              <div>
-                                <strong>{consumo.nome}</strong>
-                              </div>
-                            </div>
-                          </td>
-                          <td>{consumo.descricao ?? "—"}</td>
-                          <td className="text-end">{consumo.quantidadeEstoque}</td>
-                          <td className="text-end">
-                            <Link
-                              to={`/consumo/${consumo.id}/editar`}
-                              className="btn management-edit-button"
-                              title="Editar"
-                              aria-label={`Editar ${consumo.nome}`}
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <i className="bi bi-pencil" aria-hidden="true" />
-                            </Link>
-                          </td>
-                        </tr>
-                        {expanded && (
-                          <tr className="table-light">
-                            <td />
-                            <td colSpan={4}>
-                              <div className="mb-3">
-                                {consumo.atributos.length ? (
-                                  <table className="table table-sm mb-0">
-                                    <thead>
-                                      <tr>
-                                        <th>Atributo</th>
-                                        <th>Valor</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {consumo.atributos.map((atributo) => (
-                                        <tr key={atributo.nome}>
-                                          <td>{atributo.nome}</td>
-                                          <td>{formatAtributoValor(atributo)}</td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                ) : (
-                                  <span className="text-muted">Nenhum atributo cadastrado.</span>
-                                )}
-                              </div>
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
 
         {loading ? (
-          <p className="text-muted" role="status">
-            Carregando...
-          </p>
+          <div className="management-loading">
+            <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+            <span>Carregando itens...</span>
+          </div>
         ) : (
           <>
             <div
-              className="table-responsive table-scroll"
+              className="management-table-card table-responsive"
               role="region"
               aria-label="Materiais de consumo"
               tabIndex={0}
             >
-              <table className="table table-hover align-middle">
+              <table className="table management-table align-middle mb-0">
                 <thead>
                   <tr>
-                    <td colSpan={5}>
-                      <div className="management-empty-state">
-                        <i className="bi bi-box-seam" aria-hidden="true" />
-                        <strong>Nenhum item encontrado</strong>
-                        <span>Tente outro termo ou cadastre um novo consumo.</span>
-                      </div>
-                    </td>
+                    <th scope="col">
+                      <span className="visually-hidden">Detalhes</span>
+                    </th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Descrição</th>
+                    <th scope="col" className="text-end">
+                      Estoque
+                    </th>
+                    <th scope="col">
+                      <span className="visually-hidden">Ações</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -215,13 +144,22 @@ export function ConsumoList() {
                                 />
                               </button>
                             </td>
-                            <td>{consumo.nome}</td>
+                            <td>
+                              <div className="management-item-name">
+                                <span className="management-item-icon">
+                                  <i className="bi bi-box-seam" aria-hidden="true" />
+                                </span>
+                                <div>
+                                  <strong>{consumo.nome}</strong>
+                                </div>
+                              </div>
+                            </td>
                             <td>{consumo.descricao ?? "—"}</td>
                             <td className="text-end">{consumo.quantidadeEstoque}</td>
                             <td className="text-end">
                               <Link
                                 to={`/consumo/${consumo.id}/editar`}
-                                className="btn btn-sm btn-outline-secondary"
+                                className="btn management-edit-button"
                                 title="Editar"
                                 aria-label={`Editar ${consumo.nome}`}
                                 onClick={(event) => event.stopPropagation()}
@@ -271,8 +209,12 @@ export function ConsumoList() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="text-muted">
-                        Nenhum material de consumo encontrado.
+                      <td colSpan={5}>
+                        <div className="management-empty-state">
+                          <i className="bi bi-box-seam" aria-hidden="true" />
+                          <strong>Nenhum item encontrado</strong>
+                          <span>Tente outro termo ou cadastre um novo consumo.</span>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -280,14 +222,14 @@ export function ConsumoList() {
               </table>
             </div>
 
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            total={result?.total ?? 0}
-            onPageChange={setPage}
-          />
-        </>
-      )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              total={result?.total ?? 0}
+              onPageChange={setPage}
+            />
+          </>
+        )}
       </div>
     </main>
   );

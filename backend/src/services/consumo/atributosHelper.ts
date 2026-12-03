@@ -16,6 +16,7 @@ export type ResolvedAtributo = {
 export type ConsumoExistenteInfo = {
   id: number;
   nome: string;
+  descricao: string | null;
   quantidadeEstoque: number;
   atributos: Array<{
     nome: string;
@@ -152,6 +153,7 @@ export async function findConflitoAtributos(
     const info: ConsumoExistenteInfo = {
       id: consumo.id,
       nome: consumo.nome,
+      descricao: consumo.descricao,
       quantidadeEstoque: quantidadeEstoqueOf(consumo),
       atributos: variante.atributos.map((item) => ({
         nome: item.atributo.nome,

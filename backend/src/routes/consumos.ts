@@ -11,6 +11,7 @@ import { createConsumo } from "../services/consumo/createConsumo.js";
 import { deleteConsumo } from "../services/consumo/deleteConsumo.js";
 import { getConsumoById } from "../services/consumo/getConsumoById.js";
 import { listConsumos } from "../services/consumo/listConsumos.js";
+import { mergeConsumo } from "../services/consumo/mergeConsumo.js";
 import { updateConsumo } from "../services/consumo/updateConsumo.js";
 import { updateConsumoEstoque } from "../services/consumo/updateConsumoEstoque.js";
 
@@ -76,6 +77,27 @@ export const consumosRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(statusCode).send({
         error: getErrorMessage(error, "Falha ao atualizar consumo"),
         ...(error instanceof AppError ? error.details : undefined),
+      });
+    }
+  });
+
+  app.post("/:id/merge", async (request, reply) => {
+    const params = parseWithSchema(reply, consumoIdParam, request.params);
+    if (!params) {
+      return;
+    }
+
+    const body = parseWithSchema(reply, createConsumoSchema, request.body);
+    if (!body) {
+      return;
+    }
+
+    try {
+      return await mergeConsumo(params.id, body);
+    } catch (error) {
+      const statusCode = error instanceof AppError ? error.statusCode : 400;
+      return reply.status(statusCode).send({
+        error: getErrorMessage(error, "Falha ao mesclar consumo"),
       });
     }
   });

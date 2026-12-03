@@ -2,6 +2,7 @@ import { Dialog } from "./Dialog";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtributos } from "../api/atributo/useAtributos";
+import { useMergeConsumo } from "../api/consumo/useMergeConsumo";
 import { useUpdateConsumoEstoque } from "../api/consumo/useUpdateConsumoEstoque";
 import { AtributoValorInput } from "./AtributoValorInput";
 import { Autocomplete } from "./Autocomplete";
@@ -130,6 +131,7 @@ export function ConsumoForm({
     loading: savingEstoque,
     error: estoqueError,
   } = useUpdateConsumoEstoque();
+  const { merge: mergeConsumo, loading: mergingConsumo, error: mergeError } = useMergeConsumo();
 
   const initialRows = useMemo(() => rowsFromInitial(initial), [initial]);
   const generatedFromInitial = useMemo(
@@ -259,11 +261,46 @@ export function ConsumoForm({
       return;
     }
 
+    if (conflict.tipo === "parcial" && conflict.motivo === "extras_no_novo") {
+      const mergedAttributes = new Map<string, CreateConsumoInput["atributos"][number]>(
+        conflict.consumoExistente.atributos.map((atributo) => [
+          atributo.nome.trim(),
+          {
+            nome: atributo.nome,
+            tipoValor: atributo.tipoValor,
+            valor: atributo.valor,
+          },
+        ]),
+      );
+
+      for (const atributo of pendingPayload.atributos) {
+        const key = atributo.nome?.trim();
+        if (key) {
+          mergedAttributes.set(key, atributo);
+        }
+      }
+
+      const updated = await mergeConsumo(conflict.consumoExistente.id, {
+        ...pendingPayload,
+        nome: gerarNomeAutomatico ? pendingPayload.nome : conflict.consumoExistente.nome,
+        descricao: conflict.consumoExistente.descricao,
+        quantidade: conflict.consumoExistente.quantidadeEstoque + pendingPayload.quantidade,
+        atributos: [...mergedAttributes.values()],
+      });
+
+      if (updated.status === "merged") {
+        setConflict(null);
+        onSuccess();
+      }
+      return;
+    }
+
     const result = await updateEstoque(conflict.consumoExistente.id, {
       quantidade: conflict.consumoExistente.quantidadeEstoque + pendingPayload.quantidade,
     });
 
     if (result) {
+      setConflict(null);
       onSuccess();
     }
   }
@@ -282,363 +319,383 @@ export function ConsumoForm({
           </div>
         </header>
 
-      <form
-        className="surface"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submitPayload(false);
-        }}
-        noValidate
-        className="management-form-card"
-      >
-        <section className="management-form-section">
-          <div className="management-form-section-heading">
-            <span><i className="bi bi-box-seam" aria-hidden="true" /></span>
-            <div>
-              <h2>Identificação</h2>
-              <p>Dados principais e quantidade disponível.</p>
+        <form
+          className="management-form-card"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submitPayload(false);
+          }}
+          noValidate
+        >
+          <section className="management-form-section">
+            <div className="management-form-section-heading">
+              <span>
+                <i className="bi bi-box-seam" aria-hidden="true" />
+              </span>
+              <div>
+                <h2>Identificação</h2>
+                <p>Dados principais e quantidade disponível.</p>
+              </div>
             </div>
-          </div>
 
-          <div className="mb-3">
-          <div className="form-check mb-2">
-            <input
-              id="gerar-nome"
-              className="form-check-input"
-              type="checkbox"
-              checked={gerarNomeAutomatico}
-              onChange={(event) => setGerarNomeAutomatico(event.target.checked)}
-            />
-            <label className="form-check-label" htmlFor="gerar-nome">
-              Gerar nome automaticamente a partir dos atributos
-            </label>
-          </div>
-          <label className="form-label" htmlFor="nome">
-            Nome
-          </label>
-          <input
-            id="nome"
-            className={`form-control ${fieldErrors.nome ? "is-invalid" : ""}`}
-            value={nome}
-            onChange={(event) => setNomeCustomizado(event.target.value)}
-            disabled={gerarNomeAutomatico}
-            maxLength={191}
-            placeholder={
-              gerarNomeAutomatico ? "Preencha os atributos para gerar o nome" : "Nome do consumo"
-            }
-          />
-          {fieldErrors.nome && <div className="invalid-feedback d-block">{fieldErrors.nome}</div>}
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label" htmlFor="descricao">
-            Descrição
-          </label>
-          <textarea
-            id="descricao"
-            className={`form-control ${fieldErrors.descricao ? "is-invalid" : ""}`}
-            rows={2}
-            value={descricao}
-            maxLength={191}
-            onChange={(event) => setDescricao(event.target.value)}
-          />
-          <div className="form-text">{descricao.length}/191</div>
-          {fieldErrors.descricao && (
-            <div className="invalid-feedback d-block">{fieldErrors.descricao}</div>
-          )}
-        </div>
-
-        <div className="mb-4">
-          <label className="form-label" htmlFor="quantidade">
-            Quantidade em estoque
-          </label>
-          <input
-            id="quantidade"
-            type="number"
-            min={0}
-            className={`form-control input-no-spin ${fieldErrors.quantidade ? "is-invalid" : ""}`}
-            value={quantidade}
-            onChange={(event) => setQuantidade(event.target.value)}
-          />
-          {fieldErrors.quantidade && (
-            <div className="invalid-feedback d-block">{fieldErrors.quantidade}</div>
-          )}
-          </div>
-        </section>
-
-        <section className="management-form-section">
-          <div className="management-form-section-heading">
-            <span><i className="bi bi-tags" aria-hidden="true" /></span>
-            <div>
-              <h2>Atributos</h2>
-              <p>Inclua características para identificar o material.</p>
+            <div className="mb-3">
+              <div className="form-check mb-2">
+                <input
+                  id="gerar-nome"
+                  className="form-check-input"
+                  type="checkbox"
+                  checked={gerarNomeAutomatico}
+                  onChange={(event) => setGerarNomeAutomatico(event.target.checked)}
+                />
+                <label className="form-check-label" htmlFor="gerar-nome">
+                  Gerar nome automaticamente a partir dos atributos
+                </label>
+              </div>
+              <label className="form-label" htmlFor="nome">
+                Nome
+              </label>
+              <input
+                id="nome"
+                className={`form-control ${fieldErrors.nome ? "is-invalid" : ""}`}
+                value={nome}
+                onChange={(event) => setNomeCustomizado(event.target.value)}
+                disabled={gerarNomeAutomatico}
+                maxLength={191}
+                placeholder={
+                  gerarNomeAutomatico
+                    ? "Preencha os atributos para gerar o nome"
+                    : "Nome do consumo"
+                }
+              />
+              {fieldErrors.nome && (
+                <div className="invalid-feedback d-block">{fieldErrors.nome}</div>
+              )}
             </div>
-          </div>
-          <div className="d-flex justify-content-end mb-3">
-            <button
-              type="button"
-              className="btn btn-outline-primary btn-sm"
-              onClick={() => setRows((current) => [...current, createEmptyRow()])}
-            >
-              <i className="bi bi-plus-lg me-1" aria-hidden="true" />
-              Adicionar atributo
-            </button>
-          </div>
 
-        {rows.length === 0 ? (
-          <p className="text-muted">Nenhum atributo adicionado.</p>
-        ) : (
-          <div className="d-flex flex-column gap-3 mb-4">
-            {rows.map((row, index) => {
-              const atributoSelecionado = atributos.find((item) => item.id === row.atributoId);
-              const nomeError = fieldErrors[`atributos.${index}.nome`];
-              const tipoError = fieldErrors[`atributos.${index}.tipoValor`];
-              const valorError = fieldErrors[`atributos.${index}.valor`];
+            <div className="mb-3">
+              <label className="form-label" htmlFor="descricao">
+                Descrição
+              </label>
+              <textarea
+                id="descricao"
+                className={`form-control ${fieldErrors.descricao ? "is-invalid" : ""}`}
+                rows={2}
+                value={descricao}
+                maxLength={191}
+                onChange={(event) => setDescricao(event.target.value)}
+              />
+              <div className="form-text">{descricao.length}/191</div>
+              {fieldErrors.descricao && (
+                <div className="invalid-feedback d-block">{fieldErrors.descricao}</div>
+              )}
+            </div>
 
-              return (
-                <div key={row.key} className="attribute-row">
-                  <div className="row g-2 align-items-end">
-                    <div className="col-md-4">
-                      <label className="form-label" htmlFor={`atributo-${row.key}`}>
-                        Atributo
-                      </label>
-                      <Autocomplete
-                        id={`atributo-${row.key}`}
-                        value={row.nome}
-                        options={options}
-                        placeholder="Buscar ou criar atributo"
-                        onChange={(value) =>
-                          updateRow(row.key, {
-                            nome: value,
-                            atributoId: undefined,
-                            isNew: true,
-                            tipoValor: row.isNew ? row.tipoValor : "",
-                          })
-                        }
-                        onSelect={(option) => {
-                          if (!option) {
-                            updateRow(row.key, {
-                              atributoId: undefined,
-                              isNew: true,
-                            });
-                            return;
-                          }
+            <div className="mb-4">
+              <label className="form-label" htmlFor="quantidade">
+                Quantidade em estoque
+              </label>
+              <input
+                id="quantidade"
+                type="number"
+                min={0}
+                className={`form-control input-no-spin ${fieldErrors.quantidade ? "is-invalid" : ""}`}
+                value={quantidade}
+                onChange={(event) => setQuantidade(event.target.value)}
+              />
+              {fieldErrors.quantidade && (
+                <div className="invalid-feedback d-block">{fieldErrors.quantidade}</div>
+              )}
+            </div>
+          </section>
 
-                          const atributo = atributos.find((item) => item.id === option.id);
-                          if (!atributo) {
-                            return;
-                          }
-
-                          updateRow(row.key, {
-                            atributoId: atributo.id,
-                            nome: atributo.nome,
-                            tipoValor: atributo.tipoValor,
-                            isNew: false,
-                            valor: row.atributoId === atributo.id ? row.valor : "",
-                          });
-                        }}
-                      />
-                      {nomeError && <div className="invalid-feedback d-block">{nomeError}</div>}
-                    </div>
-
-                    <div className="col-md-3">
-                      <label className="form-label" htmlFor={`tipo-${row.key}`}>
-                        Tipo
-                      </label>
-                      {row.isNew ? (
-                        <select
-                          id={`tipo-${row.key}`}
-                          className={`form-select ${tipoError ? "is-invalid" : ""}`}
-                          value={row.tipoValor}
-                          onChange={(event) =>
-                            updateRow(row.key, {
-                              tipoValor:
-                                TIPO_VALOR_OPTIONS.find(
-                                  (option) => option.value === event.target.value,
-                                )?.value ?? "",
-                              valor: "",
-                            })
-                          }
-                        >
-                          <option value="">Selecione</option>
-                          {TIPO_VALOR_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          id={`tipo-${row.key}`}
-                          className="form-control"
-                          value={
-                            TIPO_VALOR_OPTIONS.find(
-                              (option) =>
-                                option.value === (atributoSelecionado?.tipoValor ?? row.tipoValor),
-                            )?.label ?? row.tipoValor
-                          }
-                          disabled
-                        />
-                      )}
-                      {tipoError && <div className="invalid-feedback d-block">{tipoError}</div>}
-                    </div>
-
-                    <div className="col-md-4">
-                      <label className="form-label" htmlFor={`valor-${row.key}`}>
-                        Valor
-                      </label>
-                      <AtributoValorInput
-                        id={`valor-${row.key}`}
-                        atributoId={row.atributoId}
-                        tipoValor={row.tipoValor}
-                        value={row.valor}
-                        disabled={!row.tipoValor}
-                        onChange={(value) => updateRow(row.key, { valor: value })}
-                      />
-                      {valorError && <div className="invalid-feedback d-block">{valorError}</div>}
-                    </div>
-
-                    <div className="col-md-1">
-                      <button
-                        type="button"
-                        className="btn btn-outline-danger w-100"
-                        onClick={() => removeRow(row.key)}
-                        aria-label="Remover atributo"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </div>
-
-                  {row.isNew && row.nome.trim() && (
-                    <div className="form-text mt-2">Novo atributo será criado ao salvar.</div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {(fieldErrors._form || error) && (
-          <div className="alert alert-danger" role="alert">
-            {fieldErrors._form ?? error}
-          </div>
-        )}
-
-        </section>
-
-        <div className="management-form-actions">
-          <div className="d-flex gap-2">
-            {onDeleteClick && (
-            <button
-              type="button"
-              className="btn btn-outline-danger"
-              onClick={onDeleteClick}
-              disabled={loading || savingEstoque}
-            >
-              <i className="bi bi-trash me-1" aria-hidden="true" />
-              Remover material
-            </button>
-            )}
-          </div>
-          <div className="d-flex gap-2">
-            <Link to="/consumo" className="btn btn-outline-secondary">
-              Cancelar
-            </Link>
-            <button type="submit" className="btn btn-primary" disabled={loading || savingEstoque}>
-              {loading ? "Salvando..." : submitLabel}
-            </button>
-          </div>
-        </div>
-      </form>
-
-      {conflict && (
-        <Dialog
-          title={conflict.tipo === "exato" ? "Consumo já existe" : "Consumo parecido encontrado"}
-          busy={savingEstoque || loading}
-          onClose={() => setConflict(null)}
-          actions={
-            <>
+          <section className="management-form-section">
+            <div className="management-form-section-heading">
+              <span>
+                <i className="bi bi-tags" aria-hidden="true" />
+              </span>
+              <div>
+                <h2>Atributos</h2>
+                <p>Inclua características para identificar o material.</p>
+              </div>
+            </div>
+            <div className="d-flex justify-content-end mb-3">
               <button
                 type="button"
-                className="btn btn-outline-secondary"
-                onClick={() => setConflict(null)}
-                disabled={savingEstoque || loading}
+                className="btn btn-outline-primary btn-sm"
+                onClick={() => setRows((current) => [...current, createEmptyRow()])}
               >
-                Cancelar
+                <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+                Adicionar atributo
               </button>
-              {conflict.tipo === "parcial" && (
+            </div>
+
+            {rows.length === 0 ? (
+              <p className="text-muted">Nenhum atributo adicionado.</p>
+            ) : (
+              <div className="d-flex flex-column gap-3 mb-4">
+                {rows.map((row, index) => {
+                  const atributoSelecionado = atributos.find((item) => item.id === row.atributoId);
+                  const nomeError = fieldErrors[`atributos.${index}.nome`];
+                  const tipoError = fieldErrors[`atributos.${index}.tipoValor`];
+                  const valorError = fieldErrors[`atributos.${index}.valor`];
+
+                  return (
+                    <div key={row.key} className="attribute-row">
+                      <div className="row g-2 align-items-end">
+                        <div className="col-md-4">
+                          <label className="form-label" htmlFor={`atributo-${row.key}`}>
+                            Atributo
+                          </label>
+                          <Autocomplete
+                            id={`atributo-${row.key}`}
+                            value={row.nome}
+                            options={options}
+                            placeholder="Buscar ou criar atributo"
+                            onChange={(value) =>
+                              updateRow(row.key, {
+                                nome: value,
+                                atributoId: undefined,
+                                isNew: true,
+                                tipoValor: row.isNew ? row.tipoValor : "",
+                              })
+                            }
+                            onSelect={(option) => {
+                              if (!option) {
+                                updateRow(row.key, {
+                                  atributoId: undefined,
+                                  isNew: true,
+                                });
+                                return;
+                              }
+
+                              const atributo = atributos.find((item) => item.id === option.id);
+                              if (!atributo) {
+                                return;
+                              }
+
+                              updateRow(row.key, {
+                                atributoId: atributo.id,
+                                nome: atributo.nome,
+                                tipoValor: atributo.tipoValor,
+                                isNew: false,
+                                valor: row.atributoId === atributo.id ? row.valor : "",
+                              });
+                            }}
+                          />
+                          {nomeError && <div className="invalid-feedback d-block">{nomeError}</div>}
+                        </div>
+
+                        <div className="col-md-3">
+                          <label className="form-label" htmlFor={`tipo-${row.key}`}>
+                            Tipo
+                          </label>
+                          {row.isNew ? (
+                            <select
+                              id={`tipo-${row.key}`}
+                              className={`form-select ${tipoError ? "is-invalid" : ""}`}
+                              value={row.tipoValor}
+                              onChange={(event) =>
+                                updateRow(row.key, {
+                                  tipoValor:
+                                    TIPO_VALOR_OPTIONS.find(
+                                      (option) => option.value === event.target.value,
+                                    )?.value ?? "",
+                                  valor: "",
+                                })
+                              }
+                            >
+                              <option value="">Selecione</option>
+                              {TIPO_VALOR_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              id={`tipo-${row.key}`}
+                              className="form-control"
+                              value={
+                                TIPO_VALOR_OPTIONS.find(
+                                  (option) =>
+                                    option.value ===
+                                    (atributoSelecionado?.tipoValor ?? row.tipoValor),
+                                )?.label ?? row.tipoValor
+                              }
+                              disabled
+                            />
+                          )}
+                          {tipoError && <div className="invalid-feedback d-block">{tipoError}</div>}
+                        </div>
+
+                        <div className="col-md-4">
+                          <label className="form-label" htmlFor={`valor-${row.key}`}>
+                            Valor
+                          </label>
+                          <AtributoValorInput
+                            id={`valor-${row.key}`}
+                            atributoId={row.atributoId}
+                            tipoValor={row.tipoValor}
+                            value={row.valor}
+                            disabled={!row.tipoValor}
+                            onChange={(value) => updateRow(row.key, { valor: value })}
+                          />
+                          {valorError && (
+                            <div className="invalid-feedback d-block">{valorError}</div>
+                          )}
+                        </div>
+
+                        <div className="col-md-1">
+                          <button
+                            type="button"
+                            className="btn btn-outline-danger w-100"
+                            onClick={() => removeRow(row.key)}
+                            aria-label="Remover atributo"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+
+                      {row.isNew && row.nome.trim() && (
+                        <div className="form-text mt-2">Novo atributo será criado ao salvar.</div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {(fieldErrors._form || error) && (
+            <div className="alert alert-danger" role="alert">
+              {fieldErrors._form ?? error}
+            </div>
+          )}
+
+          <div className="management-form-actions">
+            {onDeleteClick && (
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                onClick={onDeleteClick}
+                disabled={loading || savingEstoque}
+              >
+                <i className="bi bi-trash me-1" aria-hidden="true" />
+                Remover material
+              </button>
+            )}
+            {!onDeleteClick && <span />}
+            <div className="d-flex gap-2">
+              <Link to="/consumo" className="btn btn-outline-secondary">
+                Cancelar
+              </Link>
+              <button type="submit" className="btn btn-primary" disabled={loading || savingEstoque}>
+                {loading ? "Salvando..." : submitLabel}
+              </button>
+            </div>
+          </div>
+        </form>
+
+        {conflict && (
+          <Dialog
+            className="consumo-dialog"
+            title={conflict.tipo === "exato" ? "Consumo já existe" : "Consumo parecido encontrado"}
+            busy={savingEstoque || mergingConsumo || loading}
+            onClose={() => setConflict(null)}
+            actions={
+              <>
                 <button
                   type="button"
-                  className="btn btn-outline-primary"
-                  onClick={() => {
-                    setConflict(null);
-                    void submitPayload(true);
-                  }}
-                  disabled={savingEstoque || loading}
+                  className="btn btn-outline-secondary"
+                  onClick={() => setConflict(null)}
+                  disabled={savingEstoque || mergingConsumo || loading}
                 >
-                  {loading ? "Salvando..." : forceActionLabel}
+                  Cancelar
                 </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void handleConfirmAddEstoque()}
-                disabled={savingEstoque || loading}
-              >
-                {savingEstoque ? "Adicionando..." : "Adicionar ao existente"}
-              </button>
-            </>
-          }
-        >
-          {conflict.tipo === "exato" ? (
-            <p className="mb-2">
-              Já existe o material <strong>{conflict.consumoExistente.nome}</strong> com os mesmos
-              atributos.
-            </p>
-          ) : conflict.motivo === "subconjunto_do_existente" ? (
-            <p className="mb-2">
-              Os atributos informados correspondem a parte do material{" "}
-              <strong>{conflict.consumoExistente.nome}</strong>. Você pode adicionar a quantidade a
-              esse material ou continuar mesmo assim.
-            </p>
-          ) : (
-            <p className="mb-2">
-              Os atributos informados incluem o material{" "}
-              <strong>{conflict.consumoExistente.nome}</strong>, com atributos extras. Você pode
-              adicionar a quantidade a esse material ou continuar mesmo assim.
-            </p>
-          )}
+                {conflict.tipo === "parcial" && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary"
+                    onClick={() => {
+                      setConflict(null);
+                      void submitPayload(true);
+                    }}
+                    disabled={savingEstoque || mergingConsumo || loading}
+                  >
+                    {loading ? "Salvando..." : forceActionLabel}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => void handleConfirmAddEstoque()}
+                  disabled={savingEstoque || mergingConsumo || loading}
+                >
+                  {savingEstoque
+                    ? "Adicionando..."
+                    : mergingConsumo
+                      ? "Mesclando atributos..."
+                      : conflict.tipo === "parcial" && conflict.motivo === "extras_no_novo"
+                        ? "Mesclar atributos e adicionar estoque"
+                        : "Adicionar ao existente"}
+                </button>
+              </>
+            }
+          >
+            {conflict.tipo === "exato" ? (
+              <p className="mb-2">
+                Já existe o material <strong>{conflict.consumoExistente.nome}</strong> com os mesmos
+                atributos.
+              </p>
+            ) : conflict.motivo === "subconjunto_do_existente" ? (
+              <p className="mb-2">
+                Os atributos informados correspondem a parte do material{" "}
+                <strong>{conflict.consumoExistente.nome}</strong>. Você pode adicionar a quantidade
+                a esse material ou continuar mesmo assim.
+              </p>
+            ) : (
+              <p className="mb-2">
+                Os atributos informados incluem o material{" "}
+                <strong>{conflict.consumoExistente.nome}</strong>, com atributos extras. Eles serão
+                adicionados ao mesmo material junto com a quantidade informada, ou você pode
+                continuar mesmo assim.
+              </p>
+            )}
 
-          {conflict.consumoExistente.atributos.length > 0 && (
-            <div className="table-responsive mb-3">
-              <table className="table table-sm table-bordered mb-0">
-                <thead>
-                  <tr>
-                    <th>Atributo</th>
-                    <th>Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {conflict.consumoExistente.atributos.map((atributo) => (
-                    <tr key={atributo.nome}>
-                      <td>{atributo.nome}</td>
-                      <td>{formatAtributoValor(atributo)}</td>
+            {conflict.consumoExistente.atributos.length > 0 && (
+              <div className="table-responsive mb-3">
+                <table className="table table-sm table-bordered mb-0">
+                  <thead>
+                    <tr>
+                      <th>Atributo</th>
+                      <th>Valor</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {conflict.consumoExistente.atributos.map((atributo) => (
+                      <tr key={atributo.nome}>
+                        <td>{atributo.nome}</td>
+                        <td>{formatAtributoValor(atributo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-          <p className="mb-0 text-muted">
-            Estoque atual: {conflict.consumoExistente.quantidadeEstoque}. Quantidade a adicionar:{" "}
-            {pendingPayload?.quantidade ?? 0}. Novo total:{" "}
-            {conflict.consumoExistente.quantidadeEstoque + (pendingPayload?.quantidade ?? 0)}.
-          </p>
-          {estoqueError && <div className="alert alert-danger mt-3 mb-0">{estoqueError}</div>}
-        </Dialog>
-      )}
+            <p className="mb-0 text-muted">
+              Estoque atual: {conflict.consumoExistente.quantidadeEstoque}. Quantidade a adicionar:{" "}
+              {pendingPayload?.quantidade ?? 0}. Novo total:{" "}
+              {conflict.consumoExistente.quantidadeEstoque + (pendingPayload?.quantidade ?? 0)}.
+            </p>
+            {(estoqueError || mergeError) && (
+              <div className="alert alert-danger mt-3 mb-0" role="alert">
+                {mergeError ?? estoqueError}
+              </div>
+            )}
+          </Dialog>
+        )}
       </div>
     </main>
   );

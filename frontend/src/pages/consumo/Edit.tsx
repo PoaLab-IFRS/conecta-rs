@@ -75,6 +75,7 @@ export function ConsumoEdit() {
 
       {confirmDelete && (
         <Dialog
+          className="consumo-dialog"
           title="Remover material"
           busy={deleting}
           onClose={() => setConfirmDelete(false)}

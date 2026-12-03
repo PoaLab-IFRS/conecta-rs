@@ -60,6 +60,16 @@ export async function updateConsumo(id: number, input: CreateConsumoInput) {
       });
     }
 
+    const quantidadeOutrasVariantes = existing.variantes
+      .slice(1)
+      .reduce((total, item) => total + (item.estoque?.quantidade ?? 0), 0);
+    const quantidadeVariante = input.quantidade - quantidadeOutrasVariantes;
+    if (quantidadeVariante < 0) {
+      throw new AppError(
+        "A quantidade total não pode ser menor que o estoque das outras variantes",
+      );
+    }
+
     await tx.varianteAtributo.deleteMany({ where: { varianteConsumoId: variante.id } });
 
     for (const item of resolvedAtributos) {
@@ -75,13 +85,13 @@ export async function updateConsumo(id: number, input: CreateConsumoInput) {
     if (variante.estoque) {
       await tx.estoque.update({
         where: { id: variante.estoque.id },
-        data: { quantidade: input.quantidade },
+        data: { quantidade: quantidadeVariante },
       });
     } else {
       await tx.estoque.create({
         data: {
           varianteConsumoId: variante.id,
-          quantidade: input.quantidade,
+          quantidade: quantidadeVariante,
         },
       });
     }

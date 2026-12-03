@@ -92,6 +92,7 @@ export const createConsumoResponseSchema = z.object({
 export const consumoExistenteSchema = z.object({
   id: z.number().int(),
   nome: z.string(),
+  descricao: z.string().nullable(),
   quantidadeEstoque: z.number().int(),
   atributos: z.array(atributoValorSchema),
 });
