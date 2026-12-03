@@ -13,6 +13,9 @@
 # prisma generated client (if present)
 **/generated
 
+# local development secrets
+**/.local/
+
 # logs / tooling
 *.log
 .DS_Store

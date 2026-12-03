@@ -27,15 +27,18 @@ export function CapitalEdit() {
     );
   }
 
-  if (loadingCapital) {
-    return (
-      <div className="surface">
-        <p className="text-muted" role="status">
-          Carregando...
-        </p>
-      </div>
-    );
-  }
+	if (loadingCapital) {
+		return (
+			<main className="management-page">
+				<div className="container management-form-container">
+					<div className="management-loading">
+						<span className="spinner-border spinner-border-sm" aria-hidden="true" />
+						<span>Carregando item...</span>
+					</div>
+				</div>
+			</main>
+		);
+	}
 
   if (loadError || !data) {
     return (

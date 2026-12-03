@@ -66,30 +66,42 @@ export function CapitalList() {
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 
-  return (
-    <div>
-      <div className="page-header">
-        <h1 className="h3 mb-0">Itens de capital</h1>
-        <Link to="/capital/novo" className="btn btn-primary">
-          <i className="bi bi-plus-lg me-2" aria-hidden="true" />
-          Novo item
-        </Link>
-      </div>
+	return (
+		<main className="management-page">
+			<div className="container management-container">
+				<header className="management-header">
+					<div>
+						<Link to="/menu" className="management-breadcrumb">
+							<i className="bi bi-arrow-left me-1" aria-hidden="true" />
+							Voltar ao menu
+						</Link>
+						<h1>Itens de capital</h1>
+						<p>Patrimônio e equipamentos cadastrados no laboratório.</p>
+					</div>
+					<Link to="/capital/novo" className="btn management-primary-button">
+						<i className="bi bi-plus-lg me-2" aria-hidden="true" />
+						Novo item
+					</Link>
+				</header>
 
-      <div className="surface">
-        <PageSearch>
-          <div className="search-field">
-            <i className="bi bi-search" aria-hidden="true" />
-            <input
-              type="search"
-              className="form-control"
-              placeholder="Pesquisar..."
-              aria-label="Filtrar itens de capital por nome ou descrição"
-              value={nome}
-              onChange={(event) => setNome(event.target.value)}
-            />
-          </div>
-        </PageSearch>
+				<div className="management-toolbar">
+					<label htmlFor="capital-search" className="management-search">
+						<i className="bi bi-search" aria-hidden="true" />
+						<input
+							id="capital-search"
+							type="search"
+							className="form-control"
+							placeholder="Buscar por nome ou descrição"
+							value={nome}
+							onChange={(event) => setNome(event.target.value)}
+						/>
+					</label>
+					{result && (
+						<span className="management-result-count">
+							{result.total} {result.total === 1 ? "item" : "itens"}
+						</span>
+					)}
+				</div>
 
         {error && (
           <div className="alert alert-danger" role="alert">
@@ -97,76 +109,82 @@ export function CapitalList() {
           </div>
         )}
 
-        {loading ? (
-          <p className="text-muted" role="status">
-            Carregando...
-          </p>
-        ) : (
-          <>
-            <div
-              className="table-responsive table-scroll"
-              role="region"
-              aria-label="Itens de capital"
-              tabIndex={0}
-            >
-              <table className="table table-hover align-middle">
-                <thead>
-                  <tr>
-                    <th scope="col">Nome</th>
-                    <th scope="col">Número patrimonial</th>
-                    <th scope="col">Nota fiscal</th>
-                    <th scope="col">Valor</th>
-                    <th scope="col">Nome da escola</th>
-                    <th scope="col">Número de série</th>
-                    <th scope="col">Descrição</th>
-                    <th scope="col" className="text-end">
-                      Ações
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result?.data.length ? (
-                    result.data.map((capital) => (
-                      <tr key={capital.id}>
-                        <td>{capital.nome}</td>
-                        <td>{capital.assetNum}</td>
-                        <td>{capital.notaFiscal}</td>
-                        <td>{currencyFormatter.format(Number(capital.valor))}</td>
-                        <td>{capital.nomeEscola}</td>
-                        <td>{capital.numeroSerie}</td>
-                        <td>{capital.descricao ?? "—"}</td>
-                        <td className="text-end">
-                          <Link
-                            to={`/capital/${capital.id}/editar`}
-                            className="btn btn-sm btn-outline-secondary"
-                            title="Editar"
-                            aria-label={`Editar ${capital.nome}`}
-                          >
-                            <i className="bi bi-pencil" aria-hidden="true" />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={8} className="text-muted">
-                        Nenhum item de capital encontrado.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+			{loading ? (
+				<div className="management-loading">
+					<span className="spinner-border spinner-border-sm" aria-hidden="true" />
+					<span>Carregando itens...</span>
+				</div>
+			) : (
+				<>
+					<div className="management-table-card table-responsive">
+						<table className="table management-table align-middle mb-0">
+							<thead>
+								<tr>
+									<th scope="col">Nome</th>
+									<th scope="col">Patrimônio</th>
+									<th scope="col">Valor</th>
+									<th scope="col">Escola</th>
+									<th scope="col">Descrição</th>
+									<th scope="col" className="text-end">
+										Ações
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{result?.data.length ? (
+									result.data.map((capital) => (
+										<tr key={capital.id}>
+											<td>
+												<div className="management-item-name">
+													<span className="management-item-icon">
+														<i className="bi bi-currency-dollar" aria-hidden="true" />
+													</span>
+													<div>
+														<strong>{capital.nome}</strong>
+														<small>{capital.numeroSerie}</small>
+													</div>
+												</div>
+											</td>
+											<td>{capital.assetNum}</td>
+											<td>{currencyFormatter.format(Number(capital.valor))}</td>
+											<td>{capital.nomeEscola}</td>
+											<td>{capital.descricao ?? "—"}</td>
+											<td className="text-end">
+												<Link
+													to={`/capital/${capital.id}/editar`}
+													className="btn management-edit-button"
+													title="Editar"
+													aria-label={`Editar ${capital.nome}`}
+												>
+													<i className="bi bi-pencil" aria-hidden="true" />
+												</Link>
+											</td>
+										</tr>
+									))
+								) : (
+									<tr>
+										<td colSpan={6}>
+											<div className="management-empty-state">
+												<i className="bi bi-currency-dollar" aria-hidden="true" />
+												<strong>Nenhum item encontrado</strong>
+												<span>Tente outro termo ou cadastre um novo item.</span>
+											</div>
+										</td>
+									</tr>
+								)}
+							</tbody>
+						</table>
+					</div>
 
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              total={result?.total ?? 0}
-              onPageChange={setPage}
-            />
-          </>
-        )}
-      </div>
-    </div>
-  );
+					<Pagination
+						page={page}
+						totalPages={totalPages}
+						total={result?.total ?? 0}
+						onPageChange={setPage}
+					/>
+				</>
+			)}
+			</div>
+		</main>
+	);
 }
