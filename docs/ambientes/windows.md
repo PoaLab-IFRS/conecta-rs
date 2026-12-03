@@ -36,6 +36,11 @@ Na pasta do projeto (PowerShell):
 ```powershell
 cd caminho\para\conecta-rs
 copy .env.example .env
+```
+
+Preencha as senhas no `.env` da raiz e suba os serviços:
+
+```powershell
 docker compose up --build
 ```
 
@@ -55,13 +60,13 @@ docker compose down
 
 Útil para desenvolver com hot reload: banco no container, frontend/backend no Node.
 
-1. Suba o MySQL:
+1. Com o `.env` da raiz preenchido, suba o MySQL:
 
 ```powershell
 docker compose up -d mysql
 ```
 
-Credenciais padrão: banco `conecta_rs`, usuário/senha `poalab`, porta `3306`.
+Use o banco, o usuário, a senha e a porta definidos no `.env` da raiz ao preencher `DATABASE_URL` no `backend/.env`.
 
 2. Instale Node **24** e Yarn no Windows ([nvm-windows](https://github.com/coreybutler/nvm-windows)):
 
@@ -71,14 +76,17 @@ nvm use 24
 npm install -g yarn
 ```
 
-3. Backend (PowerShell):
+3. Backend (PowerShell). Copie o exemplo e preencha `DATABASE_URL` antes de instalar as dependências:
 
 ```powershell
 cd backend
 copy .env.example .env
-yarn install
+```
+
+```powershell
+yarn install --frozen-lockfile
 yarn prisma:generate
-yarn prisma:migrate
+yarn prisma:deploy
 yarn dev
 ```
 
@@ -89,7 +97,8 @@ API: http://localhost:3000
 ```powershell
 cd frontend
 nvm use 24
-yarn install
+copy .env.example .env
+yarn install --frozen-lockfile
 yarn dev
 ```
 
@@ -111,24 +120,12 @@ winget install Oracle.MySQL
 
 2. Durante/após a instalação, garanta que o serviço MySQL está rodando e que você consegue conectar como root.
 
-3. Crie o banco e o usuário (iguais ao `backend/.env.example`):
-
-```powershell
-mysql -u root -p
-```
-
-```sql
-CREATE DATABASE conecta_rs CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'poalab'@'localhost' IDENTIFIED BY 'poalab';
-GRANT ALL PRIVILEGES ON conecta_rs.* TO 'poalab'@'localhost';
-FLUSH PRIVILEGES;
-EXIT;
-```
+3. Crie o banco e o usuário conforme a [configuração do banco local](../implantacao-e-continuidade.md#banco-para-execução-local).
 
 Teste:
 
 ```powershell
-mysql -u poalab -ppoalab -e "SHOW DATABASES;"
+mysql -u poalab -p conecta_rs -e "SELECT 1;"
 ```
 
 ### Node.js 24 e Yarn
@@ -145,16 +142,19 @@ yarn -v
 
 ### Backend
 
+Copie o exemplo e ajuste `DATABASE_URL` no `backend/.env` para o banco que você criou.
+
 ```powershell
 cd backend
 copy .env.example .env
-yarn install
-yarn prisma:generate
-yarn prisma:migrate
-yarn dev
 ```
 
-O `DATABASE_URL` padrão é `mysql://poalab:poalab@localhost:3306/conecta_rs`. Ajuste se mudou usuário, senha, banco ou porta.
+```powershell
+yarn install --frozen-lockfile
+yarn prisma:generate
+yarn prisma:deploy
+yarn dev
+```
 
 API: http://localhost:3000
 
@@ -163,7 +163,8 @@ API: http://localhost:3000
 ```powershell
 cd frontend
 nvm use 24
-yarn install
+copy .env.example .env
+yarn install --frozen-lockfile
 yarn dev
 ```
 
@@ -173,7 +174,7 @@ App: http://localhost:5173
 
 ## Opção: Sem Docker — WSL
 
-Dentro do WSL o ambiente é Linux: use o [README principal](../../README.md) (seção *Rodar com NVM*) e os READMEs de [backend](../../backend/README.md) e [frontend](../../frontend/README.md).
+Dentro do WSL o ambiente é Linux: use a seção [Local com NVM](../../README.md#local-com-nvm) do README principal e os READMEs de [backend](../../backend/README.md) e [frontend](../../frontend/README.md).
 
 ### Habilitar o WSL (se ainda não tiver)
 
@@ -237,7 +238,7 @@ Abra o Docker Desktop e espere ficar Running. Confirme WSL 2: `wsl --status` no 
 Reabra o PowerShell após instalar o nvm-windows.
 
 **Porta 3306 / 3000 / 8080 em uso**  
-No Compose, altere `MYSQL_PORT`, `BACKEND_PORT` ou `FRONTEND_PORT` no `.env` da raiz. No modo local, pare o outro serviço ou ajuste `PORT` / `DATABASE_URL` no `backend/.env`.
+No Compose, altere `MYSQL_PORT`, `BACKEND_PORT` ou `FRONTEND_PORT` no `.env` da raiz. No modo local, ajuste `DATABASE_URL` se a porta do MySQL mudar. Se mudar `PORT` no `backend/.env`, ajuste também `BACKEND_PORT` no `frontend/.env`.
 
 **Prisma não conecta no MySQL**  
 Confirme usuário/senha/banco iguais ao `.env`. Com Docker: `docker compose ps` até o MySQL ficar healthy.

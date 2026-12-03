@@ -1,5 +1,7 @@
 # Conecta RS
 
+Aplicação de inventário para gerenciar materiais de consumo, estoque e bens de capital.
+
 ## Stack
 
 - **TypeScript** em `frontend` e `backend`
@@ -37,6 +39,7 @@ conecta-rs/
 | --------- | -------- |
 | [Desenvolvimento no Windows](./docs/ambientes/windows.md) | Setup local: Docker, Windows nativo ou WSL |
 | [Associações de consumo e atributo](./docs/consumo/associacoes.md) | Modelo de dados: `CONSUMO`, `ATRIBUTO`, variantes e estoque |
+| [Kit de transição](./docs/implantacao-e-continuidade.md) | Configuração do banco, migrations, primeiro usuário e estado das funcionalidades |
 
 ## Como rodar (Linux / macOS)
 
@@ -44,10 +47,15 @@ conecta-rs/
 
 ### Com Docker Compose
 
-Sobe MySQL, backend e frontend juntos.
+Sobe MySQL, backend e frontend juntos. Na raiz do projeto, copie o arquivo de exemplo.
 
 ```bash
-cp .env.example .env   # opcional — há valores padrão
+cp .env.example .env
+```
+
+Preencha as senhas no `.env` e suba os serviços. O backend aplica as migrations na inicialização.
+
+```bash
 docker compose up --build
 ```
 
@@ -57,6 +65,8 @@ docker compose up --build
 | Backend  | http://localhost:3001 |
 | MySQL    | `localhost:3306`      |
 
+Confira a API em `http://localhost:3001/api/health` e abra o frontend para acessar o inventário.
+
 Parar:
 
 ```bash
@@ -65,24 +75,26 @@ docker compose down
 
 ### Local com NVM
 
-MySQL precisa estar acessível (instalação local ou `docker compose up -d mysql`).
+Siga a [configuração do banco local](./docs/implantacao-e-continuidade.md#banco-para-execução-local) para preparar o MySQL e o `backend/.env` antes de iniciar a aplicação.
 
 ```bash
-# Frontend
-cd frontend
-nvm install
-nvm use
-yarn install
-yarn dev
-
-# Backend (em outro terminal)
+# Backend (a partir da raiz)
 cd backend
 nvm install
 nvm use
-cp .env.example .env
-yarn install
+yarn install --frozen-lockfile
 yarn prisma:generate
-yarn prisma:migrate
+yarn prisma:deploy
+yarn dev
+```
+
+```bash
+# Frontend (em outro terminal, a partir da raiz)
+cd frontend
+nvm install
+nvm use
+cp .env.example .env
+yarn install --frozen-lockfile
 yarn dev
 ```
 
@@ -95,14 +107,14 @@ Passo a passo completo: [frontend](./frontend/README.md) e [backend](./backend/R
 
 ## Variáveis de ambiente (Compose)
 
-Definidas em `.env` na raiz (veja `.env.example`):
+Definidas em `.env` na raiz a partir de [.env.example](./.env.example):
 
-| Variável              | Descrição                  | Padrão       |
-| --------------------- | -------------------------- | ------------ |
-| `MYSQL_ROOT_PASSWORD` | Senha do root do MySQL     | `root`       |
-| `MYSQL_DATABASE`      | Nome do banco              | `conecta_rs` |
-| `MYSQL_USER`          | Usuário do banco           | `poalab`     |
-| `MYSQL_PASSWORD`      | Senha do usuário           | `poalab`     |
-| `MYSQL_PORT`          | Porta do MySQL no host     | `3306`       |
-| `BACKEND_PORT`        | Porta da API no host       | `3001`       |
-| `FRONTEND_PORT`       | Porta do frontend no host  | `8080`       |
+| Variável              | Descrição                  | Valor no exemplo |
+| --------------------- | -------------------------- | ---------------- |
+| `MYSQL_ROOT_PASSWORD` | Senha do root do MySQL     | Preencher        |
+| `MYSQL_DATABASE`      | Nome do banco              | `conecta_rs`     |
+| `MYSQL_USER`          | Usuário do banco           | `poalab`         |
+| `MYSQL_PASSWORD`      | Senha do usuário           | Preencher        |
+| `MYSQL_PORT`          | Porta do MySQL no host     | `3306`           |
+| `BACKEND_PORT`        | Porta da API no host       | `3001`           |
+| `FRONTEND_PORT`       | Porta do frontend no host  | `8080`           |

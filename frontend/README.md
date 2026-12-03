@@ -12,11 +12,14 @@
 cd frontend
 nvm install
 nvm use
-yarn install
+cp .env.example .env
+yarn install --frozen-lockfile
 yarn dev
 ```
 
 A aplicação sobe em http://localhost:5173 (porta padrão do Vite).
+
+O proxy `/api` aponta para `http://localhost:3000` no [`.env.example`](./.env.example). Ajuste `BACKEND_HOST` e `BACKEND_PORT` se a API estiver em outro endereço.
 
 ### Scripts úteis
 
@@ -66,10 +69,9 @@ yarn format:frontend:check
 
 ## Rodar com Docker Compose
 
-O frontend é servido via nginx na stack completa. Na raiz do repositório:
+O frontend é servido via nginx na stack completa. Na raiz do repositório, copie `.env.example` para `.env` e preencha as senhas antes de iniciar:
 
 ```bash
-cp .env.example .env   # opcional
 docker compose up --build frontend
 ```
 

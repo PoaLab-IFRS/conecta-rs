@@ -15,31 +15,19 @@
 cd backend
 nvm install
 nvm use
-yarn install
+yarn install --frozen-lockfile
 ```
 
-2. Configure o ambiente:
+2. Prepare o MySQL e o `backend/.env` seguindo a [configuração do banco local](../docs/implantacao-e-continuidade.md#banco-para-execução-local).
 
-```bash
-cp .env.example .env
-```
-
-Ajuste `DATABASE_URL` se o MySQL não estiver nos valores padrão.
-
-3. (Opcional) Suba só o MySQL com Compose, a partir da raiz:
-
-```bash
-docker compose up -d mysql
-```
-
-4. Gere o client do Prisma e rode as migrations:
+3. Gere o client do Prisma e aplique as migrations versionadas:
 
 ```bash
 yarn prisma:generate
-yarn prisma:migrate
+yarn prisma:deploy
 ```
 
-5. Inicie a API:
+4. Inicie a API:
 
 ```bash
 yarn dev
@@ -55,8 +43,8 @@ A API sobe em http://localhost:3000 (ou na porta definida em `PORT` no `.env`).
 | `yarn build`            | Compila TypeScript                |
 | `yarn start`            | Roda o build (`dist/`)            |
 | `yarn prisma:generate`  | Gera o Prisma Client              |
-| `yarn prisma:migrate`   | Migrations em desenvolvimento     |
-| `yarn prisma:deploy`    | Aplica migrations (produção)      |
+| `yarn prisma:migrate`   | Cria e aplica migrations com [banco auxiliar](../docs/implantacao-e-continuidade.md#criar-migrations-durante-o-desenvolvimento) |
+| `yarn prisma:deploy`    | Aplica migrations versionadas     |
 | `yarn prisma:studio`    | Interface visual do Prisma        |
 | `yarn lint`             | Lint                              |
 | `yarn format`           | Formatação                        |
@@ -101,21 +89,23 @@ yarn format:backend:check
 
 ### Variáveis de ambiente
 
-Veja `.env.example`:
+Veja [`.env.example`](./.env.example):
 
-| Variável       | Descrição              | Padrão                                      |
-| -------------- | ---------------------- | ------------------------------------------- |
-| `DATABASE_URL` | Conexão MySQL          | `mysql://poalab:poalab@localhost:3306/conecta_rs` |
-| `PORT`         | Porta da API           | `3000`                                      |
-| `HOST`         | Host de bind           | `0.0.0.0`                                   |
-| `NODE_ENV`     | Ambiente               | `development`                               |
+| Variável                | Descrição                             | Valor no exemplo |
+| ----------------------- | ------------------------------------- | ---------------- |
+| `DATABASE_URL`          | Conexão MySQL                         | Preencher conforme o banco |
+| `PORT`                  | Porta da API                          | `3000` |
+| `HOST`                  | Host de bind                          | `0.0.0.0` |
+| `NODE_ENV`              | Ambiente                              | `development` |
+| `SHADOW_DATABASE_URL`   | Banco auxiliar de `prisma migrate dev` | Preencher ao criar migrations |
+| `SWAGGER_ENABLED`       | Exibe Swagger UI em `/docs`            | `false` |
+| `SWAGGER_GENERATE_FILE` | Grava `docs/swagger.json` com Swagger ativo | `false` |
 
 ## Rodar com Docker Compose
 
-Na raiz do repositório:
+Na raiz do repositório, copie `.env.example` para `.env` e preencha as senhas antes de iniciar:
 
 ```bash
-cp .env.example .env   # opcional
 docker compose up --build backend
 ```
 
