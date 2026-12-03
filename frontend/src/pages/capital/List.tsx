@@ -3,69 +3,68 @@ import { Link } from "react-router-dom";
 import { listCapitais } from "../../api/capital/listCapitais";
 import { getErrorMessage } from "../../api/parse";
 import { Pagination } from "../../components/Pagination";
+import { PageSearch } from "../../components/PageSearch";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import type { ListCapitalResponse } from "../../models/capital";
 
 const PAGE_SIZE = 10;
 const FILTER_DEBOUNCE_MS = 500;
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-	style: "currency",
-	currency: "BRL",
+  style: "currency",
+  currency: "BRL",
 });
 
 export function CapitalList() {
-	const [nome, setNome] = useState("");
-	const [filtro, setFiltro] = useState("");
-	const [page, setPage] = useState(1);
-	const [result, setResult] = useState<ListCapitalResponse | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const debouncedNome = useDebouncedValue(nome.trim(), FILTER_DEBOUNCE_MS);
+  const [nome, setNome] = useState("");
+  const [filtro, setFiltro] = useState("");
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<ListCapitalResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const debouncedNome = useDebouncedValue(nome.trim(), FILTER_DEBOUNCE_MS);
 
-	useEffect(() => {
-		setFiltro(debouncedNome);
-		setPage(1);
-	}, [debouncedNome]);
+  useEffect(() => {
+    setFiltro(debouncedNome);
+    setPage(1);
+  }, [debouncedNome]);
 
-	useEffect(() => {
-		let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-		async function load() {
-			setLoading(true);
-			setError(null);
+    async function load() {
+      setLoading(true);
+      setError(null);
 
-			try {
-				const response = await listCapitais({
-					nome: filtro || undefined,
-					page,
-					pageSize: PAGE_SIZE,
-				});
+      try {
+        const response = await listCapitais({
+          nome: filtro || undefined,
+          page,
+          pageSize: PAGE_SIZE,
+        });
 
-				if (!cancelled) {
-					setResult(response);
-				}
-			} catch (err) {
-				if (!cancelled) {
-					setError(getErrorMessage(err, "Falha ao carregar itens de capital"));
-					setResult(null);
-				}
-			} finally {
-				if (!cancelled) {
-					setLoading(false);
-				}
-			}
-		}
+        if (!cancelled) {
+          setResult(response);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(getErrorMessage(err, "Falha ao carregar itens de capital"));
+          setResult(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
 
-		void load();
+    void load();
 
-		return () => {
-			cancelled = true;
-		};
-	}, [filtro, page]);
+    return () => {
+      cancelled = true;
+    };
+  }, [filtro, page]);
 
-	const totalPages = result
-		? Math.max(1, Math.ceil(result.total / result.pageSize))
-		: 1;
+  const totalPages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 
 	return (
 		<main className="management-page">
@@ -104,7 +103,11 @@ export function CapitalList() {
 					)}
 				</div>
 
-			{error && <div className="alert alert-danger">{error}</div>}
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
 
 			{loading ? (
 				<div className="management-loading">

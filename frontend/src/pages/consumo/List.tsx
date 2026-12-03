@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useConsumos } from "../../api/consumo/useConsumos";
 import { EstoqueEditor } from "../../components/EstoqueEditor";
 import { Pagination } from "../../components/Pagination";
+import { PageSearch } from "../../components/PageSearch";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { formatAtributoValor } from "../../lib/formatAtributo";
 
@@ -22,7 +23,12 @@ export function ConsumoList() {
     setExpandedId(null);
   }, [debouncedNome]);
 
-  const { data: result, loading, error, reload } = useConsumos({
+  const {
+    data: result,
+    loading,
+    error,
+    reload,
+  } = useConsumos({
     nome: filtro || undefined,
     page,
     pageSize: PAGE_SIZE,
@@ -160,18 +166,20 @@ export function ConsumoList() {
                                 )}
                               </div>
 
-                              <EstoqueEditor
-                                consumoId={consumo.id}
-                                quantidadeInicial={consumo.quantidadeEstoque}
-                                onSaved={() => reload()}
-                              />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })
-                ) : (
+        {loading ? (
+          <p className="text-muted" role="status">
+            Carregando...
+          </p>
+        ) : (
+          <>
+            <div
+              className="table-responsive table-scroll"
+              role="region"
+              aria-label="Materiais de consumo"
+              tabIndex={0}
+            >
+              <table className="table table-hover align-middle">
+                <thead>
                   <tr>
                     <td colSpan={5}>
                       <div className="management-empty-state">
@@ -181,10 +189,96 @@ export function ConsumoList() {
                       </div>
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {result?.data.length ? (
+                    result.data.map((consumo) => {
+                      const expanded = expandedId === consumo.id;
+                      return (
+                        <Fragment key={consumo.id}>
+                          <tr className="expandable-row" onClick={() => toggleExpand(consumo.id)}>
+                            <td>
+                              <button
+                                type="button"
+                                className="expand-toggle"
+                                aria-label={`${expanded ? "Recolher" : "Expandir"} ${consumo.nome}`}
+                                aria-expanded={expanded}
+                                aria-controls={expanded ? `consumo-${consumo.id}` : undefined}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  toggleExpand(consumo.id);
+                                }}
+                              >
+                                <i
+                                  className={`bi bi-chevron-${expanded ? "down" : "right"}`}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </td>
+                            <td>{consumo.nome}</td>
+                            <td>{consumo.descricao ?? "—"}</td>
+                            <td className="text-end">{consumo.quantidadeEstoque}</td>
+                            <td className="text-end">
+                              <Link
+                                to={`/consumo/${consumo.id}/editar`}
+                                className="btn btn-sm btn-outline-secondary"
+                                title="Editar"
+                                aria-label={`Editar ${consumo.nome}`}
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <i className="bi bi-pencil" aria-hidden="true" />
+                              </Link>
+                            </td>
+                          </tr>
+                          {expanded && (
+                            <tr id={`consumo-${consumo.id}`} className="expanded-row">
+                              <td />
+                              <td colSpan={4}>
+                                <div className="mb-3">
+                                  {consumo.atributos.length ? (
+                                    <table className="table table-sm mb-0">
+                                      <thead>
+                                        <tr>
+                                          <th scope="col">Atributo</th>
+                                          <th scope="col">Valor</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {consumo.atributos.map((atributo) => (
+                                          <tr key={atributo.nome}>
+                                            <td>{atributo.nome}</td>
+                                            <td>{formatAtributoValor(atributo)}</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  ) : (
+                                    <span className="text-muted">Nenhum atributo cadastrado.</span>
+                                  )}
+                                </div>
+
+                                <EstoqueEditor
+                                  key={`${consumo.id}-${consumo.quantidadeEstoque}`}
+                                  consumoId={consumo.id}
+                                  quantidadeInicial={consumo.quantidadeEstoque}
+                                  onSaved={() => reload()}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan={5} className="text-muted">
+                        Nenhum material de consumo encontrado.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
 
           <Pagination
             page={page}
