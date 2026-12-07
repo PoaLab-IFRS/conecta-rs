@@ -157,6 +157,20 @@ export function CapitalList() {
 												>
 													<i className="bi bi-pencil" aria-hidden="true" />
 												</Link>
+												<Link
+													to="/capital/novo"
+													state={{
+														initial: {
+															...capital,
+															assetNum: "",
+														},
+													}}
+													className="btn management-edit-button ms-2"
+													title="Duplicar"
+													aria-label={`Duplicar ${capital.nome}`}
+												>
+													<i className="bi bi-copy" aria-hidden="true" />
+												</Link>
 											</td>
 										</tr>
 									))

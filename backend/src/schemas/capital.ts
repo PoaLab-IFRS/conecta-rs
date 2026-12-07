@@ -1,4 +1,4 @@
-import {maxLength, z} from "zod";
+import {z} from "zod";
 
 const requiredText = (label: string) => z.preprocess(
   (value) => (value === "" || value === undefined ? null : value),
@@ -20,7 +20,11 @@ const requiredDecimal = z.preprocess(
 );
 
 const optionalText = (label: string, maxLength: number) => z.preprocess(
-  (value) => (value === "" || value === undefined ? null : value),
+  (value) =>
+    value === undefined ||
+    (typeof value === "string" && value.trim() === "")
+      ? null
+      : value,
   z
     .string()
     .trim()
@@ -54,10 +58,10 @@ export const createCapitalSchema = z.object({
          .nullable()
         ),
         observacao: optionalText("Observação", 191),
-        notaFiscal: requiredText("Nota fiscal"),
+        notaFiscal: optionalText("Nota fiscal", 191),
         valor: requiredDecimal,
         nomeEscola: requiredText("Nome escola"),
-        numeroSerie: requiredText("Número de série"),
+        numeroSerie: optionalText("Número de série", 191),
 });
 
 export const capitalIdParam = z.object({
@@ -73,10 +77,10 @@ export const capitalResponseSchema = z.object({
   assetNum: z.string(),
   descricao: z.string().nullable(),
   observacao: z.string().nullable(),
-  notaFiscal: z.string(),
+  notaFiscal: z.string().nullable(),
   valor: z.string(),
   nomeEscola: z.string(),
-  numeroSerie: z.string(),
+  numeroSerie: z.string().nullable(),
 });
 
 export const listCapitalResponseSchema = z.object({

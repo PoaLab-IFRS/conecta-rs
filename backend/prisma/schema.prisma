@@ -172,9 +172,9 @@ model Capital {
   name          String
   assetNum      String   @unique(map: "capital_asset_num_unique")
   description   String?
-  invoiceNumber String   @map("nota_fiscal")
+  invoiceNumber String?  @map("nota_fiscal")
   value         Decimal  @map("valor") @db.Decimal(10, 2)
   schoolName    String   @map("nome_escola")
-  serialNumber  String   @unique(map: "capital_numero_serie_unique") @map("numero_serie")
+  serialNumber  String?  @map("numero_serie")
   observation   String?  @map("observação")
 }
