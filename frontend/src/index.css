@@ -874,6 +874,50 @@ body {
   font-size: 0.82rem;
 }
 
+.attribute-row {
+  padding: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.attribute-row.is-dragging {
+  opacity: 0.55;
+}
+
+.attribute-row.is-drag-over {
+  border-color: rgba(203, 32, 38, 0.35);
+  background: rgba(203, 32, 38, 0.04);
+}
+
+.attribute-drag-handle {
+  width: 38px;
+  height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(33, 37, 41, 0.12);
+  border-radius: 0.65rem;
+  color: #868e96;
+  cursor: grab;
+  touch-action: none;
+}
+
+.attribute-drag-handle:active {
+  cursor: grabbing;
+}
+
+.attribute-drag-handle:hover,
+.attribute-drag-handle:focus-visible {
+  border-color: #cb2026;
+  color: #cb2026;
+  background: rgba(203, 32, 38, 0.05);
+}
+
 .management-form-card .form-control {
   min-height: 46px;
   border-radius: 0.65rem;

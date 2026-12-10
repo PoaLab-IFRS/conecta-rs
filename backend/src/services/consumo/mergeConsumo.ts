@@ -53,13 +53,6 @@ export async function mergeConsumo(id: number, input: CreateConsumoInput) {
       mergedAttributes.set(item.atributoId, item);
     }
 
-    const consumoAttributeIds = new Set(
-      existing.variantes.flatMap((variant) => variant.atributos.map((item) => item.atributoId)),
-    );
-    for (const item of incomingAttributes) {
-      consumoAttributeIds.add(item.atributoId);
-    }
-
     const consumo = await tx.consumo.update({
       where: { id },
       data: {
@@ -68,12 +61,15 @@ export async function mergeConsumo(id: number, input: CreateConsumoInput) {
       },
     });
 
+    const orderedMergedAttributes = [...mergedAttributes.values()];
+
     await tx.consumoAtributo.deleteMany({ where: { consumoId: id } });
-    if (consumoAttributeIds.size > 0) {
+    if (orderedMergedAttributes.length > 0) {
       await tx.consumoAtributo.createMany({
-        data: [...consumoAttributeIds].map((atributoId) => ({
+        data: orderedMergedAttributes.map((item, index) => ({
           consumoId: id,
-          atributoId,
+          atributoId: item.atributoId,
+          ordem: index,
         })),
       });
     }
@@ -81,7 +77,7 @@ export async function mergeConsumo(id: number, input: CreateConsumoInput) {
     await tx.varianteAtributo.deleteMany({
       where: { varianteConsumoId: primaryVariant.id },
     });
-    for (const item of mergedAttributes.values()) {
+    for (const item of orderedMergedAttributes) {
       await tx.varianteAtributo.create({
         data: {
           varianteConsumoId: primaryVariant.id,

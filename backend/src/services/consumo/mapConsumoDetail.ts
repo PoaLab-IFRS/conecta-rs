@@ -5,6 +5,10 @@ type ConsumoWithRelations = {
   id: number;
   nome: string;
   descricao: string | null;
+  atributos: Array<{
+    atributoId: number;
+    ordem: number;
+  }>;
   variantes: Array<{
     estoque: { quantidade: number } | null;
     atributos: Array<{
@@ -42,16 +46,28 @@ export function mapConsumoDetail(consumo: ConsumoWithRelations) {
     }
   }
 
+  const atributosOrdenados = consumo.atributos
+    .map((item) => atributosMap.get(item.atributoId))
+    .filter((item): item is NonNullable<typeof item> => item !== undefined);
+
+  // Fallback for legacy rows without schema associations
+  if (atributosOrdenados.length === 0 && atributosMap.size > 0) {
+    atributosOrdenados.push(...atributosMap.values());
+  }
+
   return {
     id: consumo.id,
     nome: consumo.nome,
     descricao: consumo.descricao,
     quantidadeEstoque,
-    atributos: [...atributosMap.values()],
+    atributos: atributosOrdenados,
   };
 }
 
 export const consumoDetailInclude = {
+  atributos: {
+    orderBy: [{ ordem: "asc" as const }, { id: "asc" as const }],
+  },
   variantes: {
     include: {
       estoque: true,

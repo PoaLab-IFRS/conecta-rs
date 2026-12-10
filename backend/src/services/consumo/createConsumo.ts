@@ -26,9 +26,10 @@ export async function createConsumo(input: CreateConsumoInput) {
 
     if (resolvedAtributos.length > 0) {
       await tx.consumoAtributo.createMany({
-        data: resolvedAtributos.map((item) => ({
+        data: resolvedAtributos.map((item, index) => ({
           consumoId: consumo.id,
           atributoId: item.atributoId,
+          ordem: index,
         })),
       });
     }
