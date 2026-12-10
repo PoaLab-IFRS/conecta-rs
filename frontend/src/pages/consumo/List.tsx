@@ -156,15 +156,32 @@ export function ConsumoList() {
                             </td>
                             <td>{consumo.descricao ?? "—"}</td>
                             <td className="text-end">{consumo.quantidadeEstoque}</td>
-                            <td className="text-end">
+                            <td className="text-end text-nowrap">
                               <Link
                                 to={`/consumo/${consumo.id}/editar`}
-                                className="btn management-edit-button"
+                                className="btn management-edit-button me-2"
                                 title="Editar"
                                 aria-label={`Editar ${consumo.nome}`}
                                 onClick={(event) => event.stopPropagation()}
                               >
                                 <i className="bi bi-pencil" aria-hidden="true" />
+                              </Link>
+                              <Link
+                                to="/consumo/novo"
+                                state={{
+                                  duplicateFrom: {
+                                    nome: consumo.nome,
+                                    descricao: null,
+                                    quantidadeEstoque: 0,
+                                    atributos: consumo.atributos,
+                                  },
+                                }}
+                                className="btn management-edit-button"
+                                title="Duplicar"
+                                aria-label={`Duplicar ${consumo.nome}`}
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <i className="bi bi-copy" aria-hidden="true" />
                               </Link>
                             </td>
                           </tr>
