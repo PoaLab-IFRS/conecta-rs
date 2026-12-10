@@ -7,7 +7,7 @@ import {
   type CreateCapitalInput,
 } from "../models/capital";
 
-type CapitalFormInitial = Pick<
+export type CapitalFormInitial = Pick<
   Capital,
   | "nome"
   | "assetNum"
@@ -23,19 +23,23 @@ type SubmitResult = { status: "ok" } | { status: "error" };
 
 type CapitalFormProps = {
   title: string;
+  formDescription?: string;
   initial?: CapitalFormInitial;
+  clearOnSuccess?: boolean;
   submitLabel?: string;
   loading?: boolean;
   error?: string | null;
   onClearError?: () => void;
   onSubmit: (input: CreateCapitalInput) => Promise<SubmitResult>;
-  onSuccess: () => void;
+  onSuccess?: () => void;
   onDeleteClick?: () => void;
 };
 
 export function CapitalForm({
   title,
+  formDescription,
   initial,
+  clearOnSuccess = false,
   submitLabel = "Salvar",
   loading = false,
   error = null,
@@ -81,7 +85,18 @@ export function CapitalForm({
     const result = await onSubmit(parsed.data);
 
     if (result.status === "ok") {
-      onSuccess();
+      if (clearOnSuccess) {
+        setNome("");
+        setAssetNum("");
+        setDescricao("");
+        setObservacao("");
+        setNotaFiscal("");
+        setValor("");
+        setNomeEscola("");
+        setNumeroSerie("");
+      }
+
+      onSuccess?.();
     }
   }
 
@@ -95,7 +110,10 @@ export function CapitalForm({
               Voltar aos itens
             </Link>
             <h1>{title}</h1>
-            <p>Preencha os dados de identificação e registro do patrimônio.</p>
+            <p>
+              {formDescription ??
+                "Preencha os dados de identificação e registro do patrimônio."}
+            </p>
           </div>
         </header>
 
@@ -156,7 +174,7 @@ export function CapitalForm({
 
             <div className="col-12 col-md-6">
           <label className="form-label" htmlFor="notaFiscal">
-            Nota fiscal
+            Nota fiscal <span className="text-muted">(opcional)</span>
           </label>
           <input
             id="notaFiscal"
@@ -166,7 +184,6 @@ export function CapitalForm({
             value={notaFiscal}
             onChange={(event) => setNotaFiscal(event.target.value)}
             maxLength={191}
-            required
           />
           {fieldErrors.notaFiscal && (
             <div className="invalid-feedback">{fieldErrors.notaFiscal}</div>
@@ -216,7 +233,7 @@ export function CapitalForm({
 
             <div className="col-12 col-md-6">
           <label className="form-label" htmlFor="numeroSerie">
-            Número de série
+            Número de série <span className="text-muted">(opcional)</span>
           </label>
           <input
             id="numeroSerie"
@@ -226,7 +243,6 @@ export function CapitalForm({
             value={numeroSerie}
             onChange={(event) => setNumeroSerie(event.target.value)}
             maxLength={191}
-            required
           />
           {fieldErrors.numeroSerie && (
             <div className="invalid-feedback">

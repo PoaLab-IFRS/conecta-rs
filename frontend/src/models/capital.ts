@@ -16,14 +16,19 @@ const requiredDecimal = z.preprocess(
     .regex(/^-?\d+(\.\d+)?$/, "Informe um valor com até duas casas decimais")
 );
 
-const optionalText = z.preprocess(
-  (value: unknown) => (value === "" || value === undefined ? null : value),
-  z
-    .string()
-    .trim()
-    .max(191, "Observação deve ter no máximo 191 caracteres")
-    .nullable(),
-);
+const optionalText = (label: string) =>
+  z.preprocess(
+    (value: unknown) =>
+      value === undefined ||
+      (typeof value === "string" && value.trim() === "")
+        ? null
+        : value,
+    z
+      .string()
+      .trim()
+      .max(191, `${label} deve ter no máximo 191 caracteres`)
+      .nullable(),
+  );
 
 export const capitalSchema = z.object({
   id: z.number().int(),
@@ -31,10 +36,10 @@ export const capitalSchema = z.object({
   assetNum: z.string(),
   descricao: z.string().nullable(),
   observacao: z.string().nullable(),
-  notaFiscal: z.string(),
+  notaFiscal: z.string().nullable(),
   valor: z.string(),
   nomeEscola: z.string(),
-  numeroSerie: z.string(),
+  numeroSerie: z.string().nullable(),
 });
 
 export const listCapitalQuerySchema = paginationQuerySchema.extend({
@@ -58,11 +63,11 @@ export const createCapitalSchema = z.object({
     (value: unknown) => (value === "" || value === undefined ? null : value),
     z.string().trim().max(191, "Descrição deve ter no máximo 191 caracteres").nullable()
   ),
-  observacao: optionalText,
-  notaFiscal: requiredText("Nota fiscal"),
+  observacao: optionalText("Observação"),
+  notaFiscal: optionalText("Nota fiscal"),
   valor: requiredDecimal,
   nomeEscola: requiredText("Nome escola"),
-  numeroSerie: requiredText("Número de série"),
+  numeroSerie: optionalText("Número de série"),
 });
 
 export const createCapitalResponseSchema = capitalSchema;

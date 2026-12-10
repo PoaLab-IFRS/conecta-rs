@@ -11,21 +11,12 @@ export async function updateCapital(id: number, input: CreateCapitalInput) {
         throw new AppError("Capital não encontrada", 404);
     }
 
-    const [assetNumExists, serialExists] = await Promise.all([
-        prisma.capital.findFirst({
-            where: { assetNum: input.assetNum, NOT: { id } },
-        }),
-        prisma.capital.findFirst({
-            where: { serialNumber: input.numeroSerie, NOT: { id } },
-        }),
-    ]);
+    const assetNumExists = await prisma.capital.findFirst({
+        where: { assetNum: input.assetNum, NOT: { id } },
+    });
 
     if (assetNumExists) {
         throw new AppError("Já existe um capital com o mesmo número patrimonial", 409);
-    }
-
-    if (serialExists) {
-        throw new AppError("Já existe um capital com o mesmo número de série", 409);
     }
 
     let updated;
@@ -49,7 +40,7 @@ export async function updateCapital(id: number, input: CreateCapitalInput) {
             error.code === "P2002"
         ) {
             throw new AppError(
-                "Número patrimonial ou número de série já cadastrado",
+                "Número patrimonial já cadastrado",
                 409,
             );
         }

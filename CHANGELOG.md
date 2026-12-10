@@ -162,4 +162,27 @@ Frontend
 - O segredo gerado permanece no volume local entre reinicializações; remover esse volume gera uma nova chave e invalida sessões existentes.
 - O envio de e-mails de redefinição continua dependendo de uma configuração SMTP local.
 
+===============================================================================================
+
+# Version 5
+
+Registro das principais alterações realizadas no projeto Conecta RS.
+
+### Adicionado
+- Adicionado botão para duplicar itens de Capital na listagem, preenchendo o cadastro com os dados do item selecionado.
+
+### Ajustado/Criado
+
+Backend
+- Nota fiscal e número de série tornaram-se opcionais e podem ser repetidos.
+- Removidas as validações de unicidade da nota fiscal e do número de série; o número patrimonial continua único.
+- Adicionada migração para permitir valores nulos nesses campos e remover o índice único do número de série.
+
+Frontend
+- Ajustados os formulários e schemas para tratar nota fiscal e número de série como campos opcionais.
+- Após cadastrar ou editar um item de Capital, a tela permanece aberta e os campos do formulário são limpos.
+- Na duplicação, os dados são copiados para o cadastro e o número patrimonial fica vazio para receber um novo identificador.
+
+### Observações
+- A migração de Capital deve ser aplicada ao banco de dados durante a atualização do projeto.
 

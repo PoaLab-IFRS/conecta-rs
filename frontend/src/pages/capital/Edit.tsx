@@ -55,13 +55,11 @@ export function CapitalEdit() {
       <CapitalForm
         title="Editar Capital"
         initial={data}
+        clearOnSuccess
         submitLabel="Salvar alterações"
         loading={loading || deleting}
         error={error ?? deleteError}
         onClearError={clearError}
-        onSuccess={() => {
-          void navigate("/capital");
-        }}
         onDeleteClick={() => setConfirmDelete(true)}
         onSubmit={async (input) => {
           const result = await update(validId, input);

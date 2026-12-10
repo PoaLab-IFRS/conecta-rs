@@ -1,21 +1,29 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useCreateCapital } from "../../api/capital/useCreateCapital";
-import { CapitalForm } from "../../components/CapitalForm";
+import {
+	CapitalForm,
+	type CapitalFormInitial,
+} from "../../components/CapitalForm";
 
 export function CapitalNew() {
-	const navigate = useNavigate();
+	const location = useLocation();
 	const { create, loading, error, clearError } = useCreateCapital();
+	const initial: CapitalFormInitial | undefined = location.state?.initial;
 
 	return (
 		<CapitalForm
-			title="Novo item de capital"
+			title={initial ? "Duplicar item de capital" : "Novo item de capital"}
+			formDescription={
+				initial
+					? "Os dados foram copiados. Informe um novo número patrimonial."
+					: undefined
+			}
+			initial={initial}
+			clearOnSuccess
 			submitLabel="Cadastrar item"
 			loading={loading}
 			error={error}
 			onClearError={clearError}
-			onSuccess={() => {
-				void navigate("/capital");
-			}}
 			onSubmit={async (input) => {
 				const result = await create(input);
 				return result.status === "created" ? { status: "ok" } : { status: "error" };
