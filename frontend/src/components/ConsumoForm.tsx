@@ -150,6 +150,8 @@ export function ConsumoForm({
   const [conflict, setConflict] = useState<CreateConsumoConflict | null>(null);
   const [pendingPayload, setPendingPayload] = useState<CreateConsumoInput | null>(null);
   const [initialized, setInitialized] = useState(!initial);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initial || initialized || atributos.length === 0) {
@@ -209,6 +211,25 @@ export function ConsumoForm({
 
   function removeRow(key: string) {
     setRows((current) => current.filter((row) => row.key !== key));
+  }
+
+  function reorderRows(fromKey: string, toKey: string) {
+    if (fromKey === toKey) {
+      return;
+    }
+
+    setRows((current) => {
+      const fromIndex = current.findIndex((row) => row.key === fromKey);
+      const toIndex = current.findIndex((row) => row.key === toKey);
+      if (fromIndex < 0 || toIndex < 0) {
+        return current;
+      }
+
+      const next = [...current];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
   }
 
   function buildPayload(forceCreate = false) {
@@ -334,7 +355,7 @@ export function ConsumoForm({
               </span>
               <div>
                 <h2>Identificação</h2>
-                <p>Dados principais e quantidade disponível.</p>
+                <p>Nome do material de consumo.</p>
               </div>
             </div>
 
@@ -371,41 +392,6 @@ export function ConsumoForm({
                 <div className="invalid-feedback d-block">{fieldErrors.nome}</div>
               )}
             </div>
-
-            <div className="mb-3">
-              <label className="form-label" htmlFor="descricao">
-                Descrição
-              </label>
-              <textarea
-                id="descricao"
-                className={`form-control ${fieldErrors.descricao ? "is-invalid" : ""}`}
-                rows={2}
-                value={descricao}
-                maxLength={191}
-                onChange={(event) => setDescricao(event.target.value)}
-              />
-              <div className="form-text">{descricao.length}/191</div>
-              {fieldErrors.descricao && (
-                <div className="invalid-feedback d-block">{fieldErrors.descricao}</div>
-              )}
-            </div>
-
-            <div className="mb-4">
-              <label className="form-label" htmlFor="quantidade">
-                Quantidade em estoque
-              </label>
-              <input
-                id="quantidade"
-                type="number"
-                min={0}
-                className={`form-control input-no-spin ${fieldErrors.quantidade ? "is-invalid" : ""}`}
-                value={quantidade}
-                onChange={(event) => setQuantidade(event.target.value)}
-              />
-              {fieldErrors.quantidade && (
-                <div className="invalid-feedback d-block">{fieldErrors.quantidade}</div>
-              )}
-            </div>
           </section>
 
           <section className="management-form-section">
@@ -415,7 +401,7 @@ export function ConsumoForm({
               </span>
               <div>
                 <h2>Atributos</h2>
-                <p>Inclua características para identificar o material.</p>
+                <p>Inclua características e arraste para definir a ordem na listagem.</p>
               </div>
             </div>
             <div className="d-flex justify-content-end mb-3">
@@ -438,11 +424,54 @@ export function ConsumoForm({
                   const nomeError = fieldErrors[`atributos.${index}.nome`];
                   const tipoError = fieldErrors[`atributos.${index}.tipoValor`];
                   const valorError = fieldErrors[`atributos.${index}.valor`];
+                  const isDragging = draggingKey === row.key;
+                  const isDragOver = dragOverKey === row.key && draggingKey !== row.key;
 
                   return (
-                    <div key={row.key} className="attribute-row">
+                    <div
+                      key={row.key}
+                      className={`attribute-row${isDragging ? " is-dragging" : ""}${
+                        isDragOver ? " is-drag-over" : ""
+                      }`}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        if (draggingKey && dragOverKey !== row.key) {
+                          setDragOverKey(row.key);
+                        }
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        if (draggingKey) {
+                          reorderRows(draggingKey, row.key);
+                        }
+                        setDraggingKey(null);
+                        setDragOverKey(null);
+                      }}
+                    >
                       <div className="row g-2 align-items-end">
-                        <div className="col-md-4">
+                        <div className="col-auto">
+                          <span className="form-label d-block">&nbsp;</span>
+                          <button
+                            type="button"
+                            className="btn attribute-drag-handle"
+                            draggable
+                            title="Arrastar para reordenar"
+                            aria-label={`Reordenar atributo ${row.nome || index + 1}`}
+                            onDragStart={(event) => {
+                              event.dataTransfer.effectAllowed = "move";
+                              event.dataTransfer.setData("text/plain", row.key);
+                              setDraggingKey(row.key);
+                            }}
+                            onDragEnd={() => {
+                              setDraggingKey(null);
+                              setDragOverKey(null);
+                            }}
+                          >
+                            <i className="bi bi-grip-vertical" aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        <div className="col-md">
                           <label className="form-label" htmlFor={`atributo-${row.key}`}>
                             Atributo
                           </label>
@@ -528,7 +557,7 @@ export function ConsumoForm({
                           {tipoError && <div className="invalid-feedback d-block">{tipoError}</div>}
                         </div>
 
-                        <div className="col-md-4">
+                        <div className="col-md-3">
                           <label className="form-label" htmlFor={`valor-${row.key}`}>
                             Valor
                           </label>
@@ -545,10 +574,11 @@ export function ConsumoForm({
                           )}
                         </div>
 
-                        <div className="col-md-1">
+                        <div className="col-auto">
+                          <span className="form-label d-block">&nbsp;</span>
                           <button
                             type="button"
-                            className="btn btn-outline-danger w-100"
+                            className="btn btn-outline-danger"
                             onClick={() => removeRow(row.key)}
                             aria-label="Remover atributo"
                           >
@@ -565,6 +595,43 @@ export function ConsumoForm({
                 })}
               </div>
             )}
+          </section>
+
+          <section className="management-form-section">
+            <div className="mb-3">
+              <label className="form-label" htmlFor="quantidade">
+                Quantidade em estoque
+              </label>
+              <input
+                id="quantidade"
+                type="number"
+                min={0}
+                className={`form-control input-no-spin ${fieldErrors.quantidade ? "is-invalid" : ""}`}
+                value={quantidade}
+                onChange={(event) => setQuantidade(event.target.value)}
+              />
+              {fieldErrors.quantidade && (
+                <div className="invalid-feedback d-block">{fieldErrors.quantidade}</div>
+              )}
+            </div>
+
+            <div className="mb-4">
+              <label className="form-label" htmlFor="descricao">
+                Descrição
+              </label>
+              <textarea
+                id="descricao"
+                className={`form-control ${fieldErrors.descricao ? "is-invalid" : ""}`}
+                rows={2}
+                value={descricao}
+                maxLength={191}
+                onChange={(event) => setDescricao(event.target.value)}
+              />
+              <div className="form-text">{descricao.length}/191</div>
+              {fieldErrors.descricao && (
+                <div className="invalid-feedback d-block">{fieldErrors.descricao}</div>
+              )}
+            </div>
           </section>
 
           {(fieldErrors._form || error) && (

@@ -118,6 +118,9 @@ export async function findConflitoAtributos(
   const consumos = await tx.consumo.findMany({
     where: options?.excludeConsumoId ? { id: { not: options.excludeConsumoId } } : undefined,
     include: {
+      atributos: {
+        orderBy: [{ ordem: "asc" }, { id: "asc" }],
+      },
       variantes: {
         include: {
           estoque: true,
@@ -148,6 +151,23 @@ export async function findConflitoAtributos(
       valor: readAtributoValor(item),
     }));
 
+    const existingAttrsById = new Map(
+      variante.atributos.map((item) => [
+        item.atributoId,
+        {
+          nome: item.atributo.nome,
+          tipoValor: item.atributo.tipoValor,
+          valor: readAtributoValor(item),
+        },
+      ]),
+    );
+    const atributosOrdenados = consumo.atributos
+      .map((item) => existingAttrsById.get(item.atributoId))
+      .filter((item): item is NonNullable<typeof item> => item !== undefined);
+    if (atributosOrdenados.length === 0) {
+      atributosOrdenados.push(...existingAttrsById.values());
+    }
+
     const existingSignature = buildAtributosSignature(existingAttrs);
     const existingMap = toSignatureMap(existingAttrs);
     const info: ConsumoExistenteInfo = {
@@ -155,11 +175,7 @@ export async function findConflitoAtributos(
       nome: consumo.nome,
       descricao: consumo.descricao,
       quantidadeEstoque: quantidadeEstoqueOf(consumo),
-      atributos: variante.atributos.map((item) => ({
-        nome: item.atributo.nome,
-        tipoValor: item.atributo.tipoValor,
-        valor: readAtributoValor(item),
-      })),
+      atributos: atributosOrdenados,
     };
 
     if (existingSignature === signature) {

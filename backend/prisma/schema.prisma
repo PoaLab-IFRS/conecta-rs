@@ -5,7 +5,6 @@ generator client {
 datasource db {
   provider = "mysql"
   url               = env("DATABASE_URL")
-  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
 
 enum TipoUser {
@@ -114,6 +113,7 @@ model ConsumoAtributo {
   id         Int      @id @default(autoincrement())
   consumoId  Int      @map("consumo_id")
   atributoId Int      @map("atributo_id")
+  ordem      Int      @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -121,6 +121,7 @@ model ConsumoAtributo {
   atributo Atributo @relation(fields: [atributoId], references: [id], onDelete: Restrict)
 
   @@unique([consumoId, atributoId])
+  @@index([consumoId, ordem])
   @@map("CONSUMO_ATRIBUTO")
 }
 
