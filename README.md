@@ -97,12 +97,12 @@ Passo a passo completo: [frontend](./frontend/README.md) e [backend](./backend/R
 
 Definidas em `.env` na raiz (veja `.env.example`):
 
-| Variável              | Descrição                  | Padrão       |
-| --------------------- | -------------------------- | ------------ |
-| `MYSQL_ROOT_PASSWORD` | Senha do root do MySQL     | `root`       |
-| `MYSQL_DATABASE`      | Nome do banco              | `conecta_rs` |
-| `MYSQL_USER`          | Usuário do banco           | `poalab`     |
-| `MYSQL_PASSWORD`      | Senha do usuário           | `poalab`     |
-| `MYSQL_PORT`          | Porta do MySQL no host     | `3306`       |
-| `BACKEND_PORT`        | Porta da API no host       | `3001`       |
-| `FRONTEND_PORT`       | Porta do frontend no host  | `8080`       |
+| Variável              | Descrição                  |
+| --------------------- | -------------------------- | 
+| `MYSQL_ROOT_PASSWORD` | Senha do root do MySQL     | 
+| `MYSQL_DATABASE`      | Nome do banco              | 
+| `MYSQL_USER`          | Usuário do banco           | 
+| `MYSQL_PASSWORD`      | Senha do usuário           | 
+| `MYSQL_PORT`          | Porta do MySQL no host     | 
+| `BACKEND_PORT`        | Porta da API no host       | 
+| `FRONTEND_PORT`       | Porta do frontend no host  | 

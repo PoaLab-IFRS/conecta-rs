@@ -105,7 +105,7 @@ Veja `.env.example`:
 
 | Variável       | Descrição              | Padrão                                      |
 | -------------- | ---------------------- | ------------------------------------------- |
-| `DATABASE_URL` | Conexão MySQL          | `mysql://poalab:poalab@localhost:3306/conecta_rs` |
+| `DATABASE_URL` | Conexão MySQL          | `mysql://{user}:{pasword}@localhost:3306/conecta_rs` |
 | `PORT`         | Porta da API           | `3000`                                      |
 | `HOST`         | Host de bind           | `0.0.0.0`                                   |
 | `NODE_ENV`     | Ambiente               | `development`                               |
