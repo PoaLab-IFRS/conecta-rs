@@ -1,6 +1,14 @@
 
 {
   "projeto": "Projeto - Time 1",
+  "tipo_arquivo": "Registro convertido de atividades do Trello",
+  "descricao": "Este arquivo contém o registro de 16 atividades executadas pelo Time 1 no projeto Conecta RS. Não representa o backlog do produto.",
+  "origem": "Conversão dos registros do quadro Trello",
+  "observacao": {
+    "exportacao_original": "A exportação original do quadro Trello deve ser preservada integralmente, sem alterações ou sobrescritas.",
+    "distincao_backlog": "Este arquivo registra atividades da equipe, enquanto o backlog do produto Conecta RS contém épicos, histórias de usuário, requisitos e critérios de aceite.",
+    "finalidade": "Documentar as atividades executadas pelo Time 1."
+  },
   "atividades_executadas": [
     {
       "id": 1,

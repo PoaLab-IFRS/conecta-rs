@@ -1,107 +1,268 @@
-@startuml
 
+@startuml
+' ==========================================
+' DIAGRAMA ENTIDADE-RELACIONAMENTO
+' Gerado a partir do schema.prisma
+' ==========================================
+
+!theme plain
 hide methods
 hide stereotypes
 
-entity "User" as User {
-  * id : INT <<PK>>
-  --
-  email : VARCHAR <<UNIQUE>>
-  name : VARCHAR
-  createdAt : DATETIME
-  updatedAt : DATETIME
+skinparam linetype ortho
+skinparam entity {
+    BackgroundColor #EAF2F8
+    BorderColor #2874A6
+    FontColor #1B2631
+}
+skinparam note {
+    BackgroundColor #FFF9E6
+    BorderColor #D4AC0D
 }
 
-entity "CONSUMO" as Consumo {
-  * id : INT <<PK>>
-  --
-  nome : VARCHAR
-  descricao : VARCHAR
-  createdAt : DATETIME
-  updatedAt : DATETIME
-}
+' ==========================================
+' ENUMS
+' ==========================================
 
-entity "ATRIBUTO" as Atributo {
-  * id : INT <<PK>>
-  --
-  nome : VARCHAR
-  tipo_valor : TipoValor
-  createdAt : DATETIME
-  updatedAt : DATETIME
-}
-
-entity "CONSUMO_ATRIBUTO" as ConsumoAtributo {
-  * id : INT <<PK>>
-  --
-  consumo_id : INT <<FK>>
-  atributo_id : INT <<FK>>
-  createdAt : DATETIME
-  updatedAt : DATETIME
-
-  --
-  UK: (consumo_id, atributo_id)
-}
-
-entity "VARIANTE_CONSUMO" as VarianteConsumo {
-  * id : INT <<PK>>
-  --
-  consumo_id : INT <<FK>>
-  createdAt : DATETIME
-  updatedAt : DATETIME
-}
-
-entity "VARIANTE_ATRIBUTO" as VarianteAtributo {
-  * id : INT <<PK>>
-  --
-  variante_consumo_id : INT <<FK>>
-  atributo_id : INT <<FK>>
-  valor_texto : VARCHAR
-  valor_inteiro : INT
-  valor_decimal : DECIMAL(18,4)
-  valor_booleano : BOOLEAN
-  createdAt : DATETIME
-  updatedAt : DATETIME
-
-  --
-  UK: (variante_consumo_id, atributo_id)
-}
-
-entity "ESTOQUE" as Estoque {
-  * id : INT <<PK>>
-  --
-  variante_consumo_id : INT <<FK, UNIQUE>>
-  quantidade : INT
-  createdAt : DATETIME
-  updatedAt : DATETIME
-}
-
-entity "Capital" as Capital {
-  * id : INT <<PK>>
-  --
-  name : VARCHAR
-  assetNum : VARCHAR
-  description : VARCHAR
+enum TipoUser {
+    ADMIN
+    PROFESSOR
+    USUARIO
 }
 
 enum TipoValor {
-  TEXTO
-  INTEIRO
-  DECIMAL
-  BOOLEANO
+    TEXTO
+    INTEIRO
+    DECIMAL
+    BOOLEANO
 }
 
-' Relacionamentos
+' ==========================================
+' AUTENTICACAO E USUARIOS
+' ==========================================
 
+entity "User" as User {
+    * id : String <<PK>>
+    --
+    email : String <<UNIQUE>>
+    name : String
+    emailVerified : Boolean
+    image : String?
+    role : String?
+    banned : Boolean?
+    banReason : String?
+    banExpires : DateTime?
+    tipo_user : TipoUser
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+entity "Session" as Session {
+    * id : String <<PK>>
+    --
+    expiresAt : DateTime
+    token : String <<UNIQUE>>
+    ipAddress : String?
+    userAgent : String?
+    userId : String <<FK>>
+    impersonatedBy : String?
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+entity "Account" as Account {
+    * id : String <<PK>>
+    --
+    accountId : String
+    providerId : String
+    userId : String <<FK>>
+    accessToken : Text?
+    refreshToken : Text?
+    idToken : Text?
+    accessTokenExpiresAt : DateTime?
+    refreshTokenExpiresAt : DateTime?
+    scope : String?
+    password : Text?
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+entity "Verification" as Verification {
+    * id : String <<PK>>
+    --
+    identifier : String
+    value : Text
+    expiresAt : DateTime
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+' ==========================================
+' CADASTRO DE CONSUMOS E ATRIBUTOS
+' ==========================================
+
+entity "CONSUMO" as Consumo {
+    * id : Int <<PK>>
+    --
+    nome : String
+    descricao : String?
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+entity "ATRIBUTO" as Atributo {
+    * id : Int <<PK>>
+    --
+    nome : String
+    tipo_valor : TipoValor
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+entity "CONSUMO_ATRIBUTO" as ConsumoAtributo {
+    * id : Int <<PK>>
+    --
+    consumo_id : Int <<FK>>
+    atributo_id : Int <<FK>>
+    ordem : Int
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+' ==========================================
+' VARIANTES DE CONSUMO
+' ==========================================
+
+entity "VARIANTE_CONSUMO" as VarianteConsumo {
+    * id : Int <<PK>>
+    --
+    consumo_id : Int <<FK>>
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+entity "VARIANTE_ATRIBUTO" as VarianteAtributo {
+    * id : Int <<PK>>
+    --
+    variante_consumo_id : Int <<FK>>
+    atributo_id : Int <<FK>>
+    valor_texto : String?
+    valor_inteiro : Int?
+    valor_decimal : Decimal(18,4)?
+    valor_booleano : Boolean?
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+' ==========================================
+' ESTOQUE
+' ==========================================
+
+entity "ESTOQUE" as Estoque {
+    * id : Int <<PK>>
+    --
+    variante_consumo_id : Int <<FK, UNIQUE>>
+    quantidade : Int
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+' ==========================================
+' PATRIMONIO / CAPITAL
+' ==========================================
+
+entity "Capital" as Capital {
+    * id : Int <<PK>>
+    --
+    name : String
+    assetNum : String <<UNIQUE>>
+    description : String?
+    nota_fiscal : String?
+    valor : Decimal(10,2)
+    nome_escola : String
+    numero_serie : String?
+    observação : String?
+}
+
+' ==========================================
+' RELACIONAMENTOS
+' ==========================================
+
+' Usuarios e autenticacao
+User ||--o{ Session : possui
+User ||--o{ Account : possui
+
+' Consumos e atributos
 Consumo ||--o{ ConsumoAtributo : possui
-Atributo ||--o{ ConsumoAtributo : possui
+Atributo ||--o{ ConsumoAtributo : utilizado em
 
+' Consumos e variantes
 Consumo ||--o{ VarianteConsumo : possui
 
+' Variantes e seus atributos
 VarianteConsumo ||--o{ VarianteAtributo : possui
-Atributo ||--o{ VarianteAtributo : possui
+Atributo ||--o{ VarianteAtributo : define
 
+' Variantes e estoque
 VarianteConsumo ||--o| Estoque : possui
 
-Atributo --> TipoValor : utiliza
+' ==========================================
+' RESTRICOES E OBSERVACOES
+' ==========================================
+
+note right of ConsumoAtributo
+    UNIQUE:
+    (consumo_id, atributo_id)
+
+    INDEX:
+    (consumo_id, ordem)
+
+    ON DELETE: RESTRICT
+end note
+
+note right of VarianteAtributo
+    UNIQUE:
+    (variante_consumo_id, atributo_id)
+
+    ON DELETE: RESTRICT
+end note
+
+note right of Estoque
+    variante_consumo_id:
+    UNIQUE
+
+    ON DELETE: RESTRICT
+end note
+
+note right of Session
+    INDEX:
+    (userId)
+
+    ON DELETE: CASCADE
+end note
+
+note right of Account
+    INDEX:
+    (userId)
+
+    ON DELETE: CASCADE
+end note
+
+note right of Verification
+    INDEX:
+    (identifier)
+end note
+
+note bottom of Capital
+    Campos mapeados:
+    nota_fiscal
+    valor
+    nome_escola
+    numero_serie
+    observação
+
+    assetNum:
+    UNIQUE (capital_asset_num_unique)
+end note
 
 @enduml
